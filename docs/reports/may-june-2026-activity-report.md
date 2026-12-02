@@ -301,7 +301,7 @@ Consolidated scattered assets into clearer homes:
 | [`scripts/SPARQLupdate/`](../../scripts/SPARQLupdate/) | SPARQL load utilities (renamed from `SPARQL/updates/`) |
 | [`scripts/text2query/`](../../scripts/text2query/) | DSPy natural-language → SPARQL |
 | Root [`README.md`](../../README.md) | Project overview + provider status table |
-| [`CLAUDE.md`](../../CLAUDE.md) / [`AGENTS.md`](../../AGENTS.md) | Agent/coding guidance |
+| [`AGENTS.md`](../../AGENTS.md) | Agent/coding guidance |
 
 ```mermaid
 flowchart TB
@@ -526,7 +526,7 @@ flowchart TD
 ## References
 
 - Project overview: [`README.md`](../../README.md)
-- Architecture notes: [`CLAUDE.md`](../../CLAUDE.md)
+- Architecture notes: [`AGENTS.md`](../../AGENTS.md)
 - Data sources tracker: [`docs/sources.md`](../sources.md)
 - BODC plan: [`projects/BODC/PLAN.md`](../../projects/BODC/PLAN.md)
 - CCHDO pipelines: [`projects/CCHDO/README.md`](../../projects/CCHDO/README.md)

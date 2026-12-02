@@ -1,7 +1,6 @@
 # AGENTS.md
 
-> Kept in sync with `CLAUDE.md` — that file is the canonical source of project
-> guidance. Update both together if either changes.
+This file is the project-level guide for coding agents in this repository.
 
 ## Purpose
 
@@ -61,7 +60,10 @@ When working inside a subproject, prefer that directory's own `README.md` (and
 - `scripts/text2query/` — DSPy natural language → SPARQL (`text2SPARQL.py`)
 - `scripts/reportPdf/` — render a `doos_pipeline` `report.jsonld` to PDF
 - `scripts/sparqlQueryl.py` — run a `.rq` file against an endpoint → pandas DataFrame
-- `build/Dockerfile` — in-memory Oxigraph 0.5.x image (`doos-oxigraph`, port 7878)
+- `build/Dockerfile` — in-memory Oxigraph 0.5.x image (`doos-oxigraph`, port 7878, union default graph)
+- `build/Dockerfile.mcp` — slim MCP image
+- `build/Dockerfile.load` — one-shot Oxigraph loader image
+- `deployment/docker-compose.yml` — Oxigraph + load + MCP stack
 - `SHACL/` — OIH depth / Google Dataset shape files (`.ttl`)
 - `SPARQL/` — reusable SPARQL queries (`.rq`) and `alias_depthbelowsurf.ru` UPDATE
 - `skills/DOOS_bundle/` — AI skills (`doos-bco-dmo-index`, `doos-sparql`,
@@ -184,9 +186,13 @@ docker compose -f deployment/docker-compose.yml up --build
 # Local process
 export PYTHONPATH=src
 python -m mcp_server                          # streamable-http (default)
-python -m mcp_server --transport stdio        # Claude Desktop-style hosts
+python -m mcp_server --transport stdio        # desktop process hosts
+python -m mcp_server --transport sse --port 8765
 # Tools: list_capabilities, sparql_list_templates, sparql_run_template,
 #        sparql_query, graph_probe
+# Prompts: ask_graph, fair_blueprint_interview, blueprint_context
+# Host-side text→SPARQL: resources doos://graph/cookbook and doos://graph/patterns
+# plus the ask_graph prompt. The host model writes SPARQL; tools only execute.
 # See src/mcp_server/README.md and deployment/README.md
 ```
 
@@ -284,7 +290,10 @@ Validation shapes (in `SHACL/`):
 - `googleRequired.ttl` — checks the three fields required by Google Dataset Search
   (`url`, `description`, `name`)
 - `depth_one.ttl` — OIH depth profile presence check: requires `DepBelowSurf` in
-  `variableMeasured`
+  `variableMeasured`. Pipeline default for post-map graphs.
+- `vertical_coord.ttl` — portable check for raw provider JSON-LD / RDF: accepts
+  depth-named or in-water pressure-named `variableMeasured` values. Alias
+  inventory in `vertical_coord_aliases.md`. Keep `depth_one.ttl` strict.
 
 Transform shapes (per-provider, under `projects/`):
 

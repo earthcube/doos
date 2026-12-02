@@ -36,12 +36,12 @@ Ingest → Transform → Validate → Export → Federated SPARQL
 ```
 
 Transform approaches vary by provider: JSON-LD templates, RML/morph-kgc, XSLT (ISO 19139),
-SSSOM field mappings, or SHACL-AF SPARQL rules. See `CLAUDE.md` for details.
+SSSOM field mappings, or SHACL-AF SPARQL rules. See `AGENTS.md` for details.
 
 ## Live endpoints
 
-- Search UI: <https://deepoceans.geocodes-aws.earthcube.org/#/landing>
-- SPARQL (QLever): <https://qlever-ui.geocodes-aws-dev.earthcube.org/deepoceans/GxLMVz>
+- Search UI: <https://deepocean.geocodes-aws-dev.earthcube.org/#/>
+- SPARQL (QLever): <https://qlever-ui.geocodes-aws-dev.earthcube.org/dev-deepocean>
 
 ## Setup
 
@@ -52,4 +52,4 @@ uv pip install -r requirements.txt   # core RDF/validation stack
 uv sync                              # full deps (text2query, XSLT, pyrudof)
 ```
 
-See `CLAUDE.md` for architecture, per-subproject notes, and validation commands.
+See `AGENTS.md` for architecture, per-subproject notes, and validation commands.
