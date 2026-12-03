@@ -1,0 +1,1 @@
+../../../../scripts/rete/query_rete.py

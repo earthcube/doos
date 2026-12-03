@@ -1,0 +1,367 @@
+{
+  "@context": {
+    "@vocab": "https://w3id.org/doos/pipeline#",
+    "schema": "https://schema.org/",
+    "prov": "http://www.w3.org/ns/prov#",
+    "name": "schema:name",
+    "description": "schema:description",
+    "dateCreated": "schema:dateCreated",
+    "isBasedOn": {
+      "@id": "schema:isBasedOn",
+      "@type": "@id"
+    },
+    "previous": {
+      "@id": "prov:wasRevisionOf",
+      "@type": "@id"
+    }
+  },
+  "@id": "urn:doos:scoreboard:20261202T204753Z",
+  "@type": [
+    "DepthScoreboard",
+    "prov:Entity",
+    "schema:Dataset"
+  ],
+  "name": "DOOS depth coverage scoreboard",
+  "dateCreated": "2026-12-02T20:47:53.337148+00:00",
+  "endpoint": "https://qlever.geocodes-aws-dev.earthcube.org/graphspace/deepoceans",
+  "isBasedOn": "https://github.com/earthcube/doos/blob/main/SHACL/depth_vocab.yaml",
+  "vocabularySha256": "249616d4930866e7785c14ee43a1fdf7dddc90c30208542b96fb16bcec95f3fd",
+  "pass": "l2",
+  "tiers": {
+    "l1": "L1: sampling-depth variable identified",
+    "l2": "L2: sampling depth with numeric minValue and maxValue",
+    "l3": "L3: sampling depth with numeric range and a recognised unit"
+  },
+  "metrics": [
+    {
+      "key": "datasets",
+      "label": "Datasets",
+      "description": "schema:Dataset subjects",
+      "group": "discoverability"
+    },
+    {
+      "key": "google_required",
+      "label": "Name + description + url",
+      "description": "Google Dataset Search required fields all present",
+      "group": "discoverability"
+    },
+    {
+      "key": "variable_measured",
+      "label": "Has variableMeasured",
+      "description": "At least one schema:variableMeasured",
+      "group": "discoverability"
+    },
+    {
+      "key": "l1",
+      "label": "L1 depth variable",
+      "description": "A sampling-depth variable is identified (SHACL/depth_vocab.yaml rules)",
+      "group": "discoverability"
+    },
+    {
+      "key": "l2",
+      "label": "L2 depth + range (pass)",
+      "description": "That variable has numeric minValue and maxValue",
+      "group": "discoverability"
+    },
+    {
+      "key": "l3",
+      "label": "L3 range + unit",
+      "description": "That variable also has a recognised unit (metres or feet)",
+      "group": "discoverability"
+    },
+    {
+      "key": "seafloor",
+      "label": "Seafloor depth",
+      "description": "Reports water depth at the station (kept separate; not sampling depth)",
+      "group": "signal"
+    },
+    {
+      "key": "pressure",
+      "label": "Sea-water pressure",
+      "description": "Reports pressure (not counted as depth without a stated conversion)",
+      "group": "signal"
+    },
+    {
+      "key": "strict_depbelowsurf",
+      "label": "Strict DepBelowSurf",
+      "description": "variableMeasured named exactly DepBelowSurf (SHACL/depth_one.ttl)",
+      "group": "signal"
+    },
+    {
+      "key": "geometry_elevation",
+      "label": "Geometry elevation",
+      "description": "schema:elevation on spatialCoverage/geo (meaning not yet agreed)",
+      "group": "signal"
+    }
+  ],
+  "providers": [
+    {
+      "provider": "ssdbiodp",
+      "label": "IODP SSDB",
+      "counts": {
+        "datasets": 26155,
+        "google_required": 0,
+        "variable_measured": 0,
+        "l1": 0,
+        "l2": 0,
+        "l3": 0,
+        "seafloor": 0,
+        "pressure": 0,
+        "strict_depbelowsurf": 0,
+        "geometry_elevation": 0,
+        "l1_without_range": 0,
+        "pressure_only": 0,
+        "sampling_and_seafloor": 0
+      },
+      "ratios": {
+        "google_required": 0.0,
+        "variable_measured": 0.0,
+        "l1": 0.0,
+        "l2": 0.0,
+        "l3": 0.0,
+        "seafloor": 0.0,
+        "pressure": 0.0,
+        "strict_depbelowsurf": 0.0,
+        "geometry_elevation": 0.0,
+        "l1_without_range": 0.0,
+        "pressure_only": 0.0,
+        "sampling_and_seafloor": 0.0
+      }
+    },
+    {
+      "provider": "bcodmo",
+      "label": "BCO-DMO",
+      "counts": {
+        "datasets": 20934,
+        "google_required": 7670,
+        "variable_measured": 7107,
+        "l1": 2649,
+        "l2": 0,
+        "l3": 0,
+        "seafloor": 466,
+        "pressure": 629,
+        "strict_depbelowsurf": 0,
+        "geometry_elevation": 0,
+        "l1_without_range": 2649,
+        "pressure_only": 225,
+        "sampling_and_seafloor": 239
+      },
+      "ratios": {
+        "google_required": 0.3664,
+        "variable_measured": 0.3395,
+        "l1": 0.1265,
+        "l2": 0.0,
+        "l3": 0.0,
+        "seafloor": 0.0223,
+        "pressure": 0.03,
+        "strict_depbelowsurf": 0.0,
+        "geometry_elevation": 0.0,
+        "l1_without_range": 0.1265,
+        "pressure_only": 0.0107,
+        "sampling_and_seafloor": 0.0114
+      }
+    },
+    {
+      "provider": "obis",
+      "label": "OBIS",
+      "counts": {
+        "datasets": 5895,
+        "google_required": 5894,
+        "variable_measured": 1654,
+        "l1": 28,
+        "l2": 0,
+        "l3": 0,
+        "seafloor": 79,
+        "pressure": 4,
+        "strict_depbelowsurf": 0,
+        "geometry_elevation": 0,
+        "l1_without_range": 28,
+        "pressure_only": 4,
+        "sampling_and_seafloor": 0
+      },
+      "ratios": {
+        "google_required": 0.9998,
+        "variable_measured": 0.2806,
+        "l1": 0.0047,
+        "l2": 0.0,
+        "l3": 0.0,
+        "seafloor": 0.0134,
+        "pressure": 0.0007,
+        "strict_depbelowsurf": 0.0,
+        "geometry_elevation": 0.0,
+        "l1_without_range": 0.0047,
+        "pressure_only": 0.0007,
+        "sampling_and_seafloor": 0.0
+      }
+    },
+    {
+      "provider": "cchdo",
+      "label": "CCHDO",
+      "counts": {
+        "datasets": 3094,
+        "google_required": 0,
+        "variable_measured": 2577,
+        "l1": 2577,
+        "l2": 2577,
+        "l3": 2577,
+        "seafloor": 1825,
+        "pressure": 2577,
+        "strict_depbelowsurf": 0,
+        "geometry_elevation": 2577,
+        "l1_without_range": 0,
+        "pressure_only": 0,
+        "sampling_and_seafloor": 1825
+      },
+      "ratios": {
+        "google_required": 0.0,
+        "variable_measured": 0.8329,
+        "l1": 0.8329,
+        "l2": 0.8329,
+        "l3": 0.8329,
+        "seafloor": 0.5899,
+        "pressure": 0.8329,
+        "strict_depbelowsurf": 0.0,
+        "geometry_elevation": 0.8329,
+        "l1_without_range": 0.0,
+        "pressure_only": 0.0,
+        "sampling_and_seafloor": 0.5899
+      }
+    },
+    {
+      "provider": "wodb",
+      "label": "WODB",
+      "counts": {
+        "datasets": 534,
+        "google_required": 534,
+        "variable_measured": 0,
+        "l1": 0,
+        "l2": 0,
+        "l3": 0,
+        "seafloor": 0,
+        "pressure": 0,
+        "strict_depbelowsurf": 0,
+        "geometry_elevation": 0,
+        "l1_without_range": 0,
+        "pressure_only": 0,
+        "sampling_and_seafloor": 0
+      },
+      "ratios": {
+        "google_required": 1.0,
+        "variable_measured": 0.0,
+        "l1": 0.0,
+        "l2": 0.0,
+        "l3": 0.0,
+        "seafloor": 0.0,
+        "pressure": 0.0,
+        "strict_depbelowsurf": 0.0,
+        "geometry_elevation": 0.0,
+        "l1_without_range": 0.0,
+        "pressure_only": 0.0,
+        "sampling_and_seafloor": 0.0
+      }
+    },
+    {
+      "provider": "osmc",
+      "label": "OSMC",
+      "counts": {
+        "datasets": 58,
+        "google_required": 29,
+        "variable_measured": 29,
+        "l1": 11,
+        "l2": 10,
+        "l3": 10,
+        "seafloor": 0,
+        "pressure": 4,
+        "strict_depbelowsurf": 0,
+        "geometry_elevation": 0,
+        "l1_without_range": 1,
+        "pressure_only": 3,
+        "sampling_and_seafloor": 0
+      },
+      "ratios": {
+        "google_required": 0.5,
+        "variable_measured": 0.5,
+        "l1": 0.1897,
+        "l2": 0.1724,
+        "l3": 0.1724,
+        "seafloor": 0.0,
+        "pressure": 0.069,
+        "strict_depbelowsurf": 0.0,
+        "geometry_elevation": 0.0,
+        "l1_without_range": 0.0172,
+        "pressure_only": 0.0517,
+        "sampling_and_seafloor": 0.0
+      }
+    }
+  ],
+  "total": {
+    "counts": {
+      "datasets": 56670,
+      "google_required": 14127,
+      "variable_measured": 11367,
+      "l1": 5265,
+      "l2": 2587,
+      "l3": 2587,
+      "seafloor": 2370,
+      "pressure": 3214,
+      "strict_depbelowsurf": 0,
+      "geometry_elevation": 2577,
+      "l1_without_range": 2678,
+      "pressure_only": 232,
+      "sampling_and_seafloor": 2064
+    },
+    "ratios": {
+      "google_required": 0.2493,
+      "variable_measured": 0.2006,
+      "l1": 0.0929,
+      "l2": 0.0457,
+      "l3": 0.0457,
+      "seafloor": 0.0418,
+      "pressure": 0.0567,
+      "strict_depbelowsurf": 0.0,
+      "geometry_elevation": 0.0455,
+      "l1_without_range": 0.0473,
+      "pressure_only": 0.0041,
+      "sampling_and_seafloor": 0.0364
+    },
+    "providersPassing": 2,
+    "providers": 6
+  },
+  "timingsSeconds": {
+    "datasets": 0.77,
+    "google_required": 0.57,
+    "variable_measured": 0.47,
+    "l1": 0.61,
+    "l2": 0.32,
+    "l3": 0.39,
+    "seafloor": 0.3,
+    "pressure": 0.32,
+    "strict_depbelowsurf": 0.23,
+    "geometry_elevation": 0.31
+  },
+  "verification": {
+    "method": "Random sample per provider (half L1, half not), CONSTRUCT from the endpoint, validated with pyshacl against SHACL/depth_profile_l3.ttl",
+    "seed": 2026,
+    "perProvider": 40,
+    "sampled": 240,
+    "checked": 240,
+    "agree": 240,
+    "mismatches": [],
+    "errors": []
+  },
+  "adoption": {
+    "status": "not measured",
+    "measures": [
+      "Providers updating records after the first publish",
+      "Integrations actually tested (ODIS, DCAT/OGC, MCP agent)",
+      "Users reusing records in a real workflow",
+      "Provider effort and support time per record",
+      "Visibility receipts sent, and whether providers acted on them"
+    ]
+  },
+  "discoverabilityNotMeasured": [
+    "Relevance of results to the agreed test queries",
+    "Time to interpret a record"
+  ],
+  "previous": null
+}

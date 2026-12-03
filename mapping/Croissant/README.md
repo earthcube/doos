@@ -16,6 +16,14 @@ This directory holds Croissant and GeoCroissant JSON-LD metadata for ocean profi
 |------|-------------|
 | `amundsen509_83c3_3f3a_b60c.jsonld` | Full Croissant 1.0 export from ERDDAP (Amundsen Science `amundsen509` CTD dataset). 2D `spatialCoverage` only; depth appears in `variableMeasured` and record fields. |
 | `amundsen509_geocroissant.jsonld` | Trimmed GeoCroissant derivative of the file above, with depth expressed via GeoSPARQL WKT (see below). |
+| `amundsen509_geocroissant_fixed.jsonld` | The same with the review fixes (declared `amundsen509` prefix, `data`/`key` mapped to `cr:`); see `validateReportClaude.md`. |
+
+> **Depth convention update (Dec 2026).** The generated CCHDO GeoCroissant
+> (`projects/CCHDO/nc_to_croissant.py --geo`, design in
+> `projects/CCHDO/GEOCROISSANT_APPROACH.md`) uses **negative Z = height relative
+> to mean sea level** under the compound CRS CRS84 + EPSG:5714, not the
+> positive-down Z under plain CRS84 used in the hand-made Amundsen files below.
+> The Amundsen examples predate that decision and have not been converted.
 
 ## Depth representation approach
 

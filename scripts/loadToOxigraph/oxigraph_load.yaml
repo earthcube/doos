@@ -39,12 +39,23 @@ sources:
     graph: urn:doos:obis
 
   - name: aodn
-    path: projects/AODN/output/output.json
+    # Current XSLT output (https://schema.org/, has DepBelowSurf). The older
+    # output.json uses http://schema.org/ and no longer matches SHACL/ or SPARQL/.
+    path: projects/AODN/output/AODN_GN4_depth_metadata.jsonld
     format: jsonld
     graph: urn:doos:aodn
 
+  - name: aodn_crawl
+    # 200 random IMOS GeoNetwork records (projects/AODN/uuids_sample200.txt), run with
+    # run_pipeline.py --uuid-file and merged by merge_run_nt.py (see projects/AODN/README.md).
+    path: projects/AODN/output/aodn_crawl_sample200.nt
+    format: nt
+    graph: urn:doos:aodn
+
   - name: bodc
-    path: projects/BODC/output/bodc_harvest.nq
+    # SHACL-passing export (depth_one.ttl). bodc_harvest.nq is the raw harvest
+    # sample and includes records with DepBelowSurf outside variableMeasured.
+    path: projects/BODC/output/bodc_validated.nq
     format: nq
     # Omit graph to keep per-series graphs (urn:doos:bodc:harvest:...).
     # Uncomment to collapse into one named graph:

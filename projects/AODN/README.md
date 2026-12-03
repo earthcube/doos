@@ -17,6 +17,13 @@ AODN-specific mapping highlights:
 
 - `mdb:metadataLinkage` → dataset `@id`, `url`, and `identifier`
 - `gmd:contentInfo/gmd:MD_SampleDimension` → `variableMeasured` (`depth` → `DepBelowSurf`)
+- `gmd:EX_Extent/gmd:verticalElement/gmd:EX_VerticalExtent` → `minValue` / `maxValue` on that
+  `DepBelowSurf` variable, as depth below the surface (positive down). With no depth dimension, a
+  `DepBelowSurf` variable (`propertyID` NERC P01 `ADEPZZ01`) is derived from the extent. Direction
+  comes from the GML `axisDirection` or an EPSG depth/height CRS; heights are negated; mixed signs,
+  positive heights and non-length units are skipped, not guessed. `unitText` is set only when the
+  CRS gives it (metres/feet). `--enrich-jsonld` still overwrites the range with values observed in
+  the data. Tests: `pytest tests/test_aodn_vertical_extent.py`.
 - `principalInvestigator` → `creator`; `resourceProvider` → `publisher`
 - `includedInDataCatalog` → Australian Ocean Data Network (AODN)
 
@@ -175,6 +182,40 @@ Step 2 only: transforms XML using XSLT 1.0 via lxml.
 - `-xslt` / `--xslt-file`: XSLT stylesheet (required)
 - `-output` / `--output-file`: Output JSON-LD file (optional; default stdout)
 
+## Crawling the IMOS catalogue
+
+`list_uuids.py` pages through the catalogue's CSW endpoint (the GeoNetwork search
+API refuses anonymous POSTs) and writes a `--uuid-file`. `merge_run_nt.py` merges
+the per-record N-Triples of a batch run into one file for the Oxigraph loader
+(each record's `.nt` reuses the same blank-node labels, so don't `cat` them).
+
+```bash
+python list_uuids.py --output uuids.txt                                   # all records (1,861 on 2026-12-02)
+python list_uuids.py --output uuids_sample200.txt --sample 200 --seed 2026
+python run_pipeline.py --uuid-file uuids_sample200.txt --output-dir ./runs/crawl_sample200   # ~5 min
+python merge_run_nt.py runs/crawl_sample200 --output output/aodn_crawl_sample200.nt
+```
+
+`output/aodn_crawl_sample200.nt` is loaded into `urn:doos:aodn` by
+`scripts/loadToOxigraph/oxigraph_load.yaml` (source `aodn_crawl`).
+
+Depth tiers of the 200-record sample (2026-12-02, `SHACL/depth_profile_l3.ttl`;
+the scoreboard SPARQL gives the same counts):
+
+| Tier | Records | Why |
+|---|---:|---|
+| 0 | 159 | 155 have no `EX_VerticalExtent` and no depth dimension; 4 have an empty extent |
+| 1 | 4 | depth dimension (XBT records) but no vertical extent |
+| 2 | 36 | numeric vertical extent; no vertical CRS, so no unit |
+| 3 | 1 | numeric extent with EPSG 5715 (MSL depth), so metres |
+
+Of the 37 ranges, 15 sit on an existing depth dimension and 22 come from a
+derived `DepBelowSurf` (`ADEPZZ01`). With no CRS or axis direction, non-negative
+values are kept and all-negative values are negated (AusCPR `-10..-5` becomes
+5–10 m). Many extents are `0..0` (HF radar, surface underway): a valid surface
+range, not missing data. The vertical CRS is what is missing for L3; that is a
+metadata ask for AODN, not something the stylesheet should guess.
+
 ## Manual two-step workflow
 
 If you prefer to run each stage separately:
@@ -209,3 +250,6 @@ python aodnTransform.py \
 | `defs/depth_columns.py` | Depth column matching, metadata compare, JSON-LD enrichment |
 | `defs/prefix_listing.py` | Resolve tabular files from AODN `?prefix=` S3 listings |
 | `depth_from_distribution.py` | Download distribution and probe depth min/max |
+| `list_uuids.py` | List catalogue UUIDs via CSW (optionally a seeded sample) |
+| `merge_run_nt.py` | Merge a batch run's per-record `.nt` into one loadable file |
+| `uuids.txt`, `uuids_sample200.txt` | Catalogue UUID list and the 200-record sample |

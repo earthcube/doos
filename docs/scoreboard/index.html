@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOOS depth coverage scoreboard</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-1: #ffffff; --surface-2: #f6f7f9; --rule: #e3e5e8;
+  --text-primary: #191919; --text-secondary: #666666;
+  --fill: #257de0; --track: #cce3fd;
+  --tip-bg: #191919; --tip-text: #efefef;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-1: #191919; --surface-2: #222324; --rule: #333436;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --fill: #338ced; --track: #0e3d7e;
+    --tip-bg: #efefef; --tip-text: #191919;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --surface-1: #191919; --surface-2: #222324; --rule: #333436;
+  --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --fill: #338ced; --track: #0e3d7e;
+  --tip-bg: #efefef; --tip-text: #191919;
+}
+* { box-sizing: border-box; }
+body.viz-root { margin: 0; background: var(--surface-1); color: var(--text-primary);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 18px; margin: 40px 0 4px; }
+p.sub, .muted { color: var(--text-secondary); }
+p.sub { margin: 0 0 24px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px; margin: 8px 0 8px; }
+.tile { background: var(--surface-2); border-radius: 8px; padding: 14px 16px; }
+.tile .label { font-size: 13px; color: var(--text-secondary); }
+.tile .value { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile .delta { font-size: 13px; color: var(--text-secondary); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--rule);
+  vertical-align: top; }
+th { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+th.num, td.num { text-align: right; padding-right: 20px; }
+tr.total td { font-weight: 600; border-bottom: none; border-top: 2px solid var(--rule); }
+.cell { position: relative; min-width: 120px; outline: none; }
+.cell .fig { display: flex; justify-content: space-between; gap: 8px; }
+.cell .pct { color: var(--text-secondary); }
+.cell .chg { display: block; font-size: 12px; color: var(--text-secondary); }
+.meter { height: 8px; border-radius: 4px; background: var(--track); margin-top: 6px;
+  overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--fill); border-radius: 4px; }
+.meter > span.zero { display: none; }
+.cell[data-tip]:hover::after, .cell[data-tip]:focus-visible::after {
+  content: attr(data-tip); position: absolute; left: 0; bottom: calc(100% + 6px);
+  z-index: 2; white-space: pre; background: var(--tip-bg); color: var(--tip-text);
+  font-size: 12px; font-weight: 400; line-height: 1.4; padding: 6px 8px; border-radius: 6px;
+  pointer-events: none; }
+.cell:focus-visible { box-shadow: 0 0 0 2px var(--fill); border-radius: 4px; }
+dl.defs { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 8px 0; }
+dl.defs dt { font-weight: 600; }
+dl.defs dd { margin: 0; color: var(--text-secondary); }
+ul { margin: 6px 0; padding-left: 20px; }
+code { font-size: 13px; }
+footer { margin-top: 48px; font-size: 13px; color: var(--text-secondary); }
+</style>
+</head>
+<body class="viz-root">
+<main class="wrap">
+<h1>DOOS depth coverage scoreboard</h1>
+<p class="sub">How many datasets in the public DOOS graph describe sampling depth well enough to
+search on. Snapshot 2026-12-02 20:47 UTC · endpoint <code>https://qlever.geocodes-aws-dev.earthcube.org/graphspace/deepoceans</code></p>
+
+<div class="tiles"><div class="tile"><div class="label">Datasets in the graph</div><div class="value">56,670</div><div class="delta">6 providers</div></div><div class="tile"><div class="label">Pass: sampling depth with a range (L2)</div><div class="value">2,587</div><div class="delta">5% of datasets</div></div><div class="tile"><div class="label">Depth variable identified (L1)</div><div class="value">5,265</div><div class="delta">9% of datasets</div></div><div class="tile"><div class="label">Strict DepBelowSurf check</div><div class="value">0</div><div class="delta">SHACL/depth_one.ttl</div></div><div class="tile"><div class="label">Providers with any passing record</div><div class="value">2 of 6</div><div class="delta">providers publishing L2 records</div></div></div>
+<p class="muted">This is the first snapshot for this endpoint (the baseline).</p>
+
+<h2>Sampling depth by provider</h2>
+<p class="muted">Share of each provider's datasets reaching each tier. A dataset passes at L2. IODP SSDB, WODB publish no <code>variableMeasured</code>, so no variable-based depth check can score them yet.</p>
+<div class="scroll"><table><caption class="muted" style="text-align:left;caption-side:bottom;padding-top:8px">Hover or focus a cell for exact figures. Counts are distinct schema:Dataset subjects in each provider&#x27;s named graphs.</caption><thead><tr><th>Provider</th><th class="num">Datasets</th><th>Has variableMeasured</th><th>L1 depth variable</th><th>L2 depth + range (pass)</th><th>L3 range + unit</th></tr></thead><tbody><tr><td><strong>IODP SSDB</strong><br><span class="muted"><code>ssdbiodp</code></span></td><td class="num">26,155</td><td><div class="cell" tabindex="0" data-tip="IODP SSDB
+Has variableMeasured: 0 of 26,155 datasets (0%)" aria-label="IODP SSDB
+Has variableMeasured: 0 of 26,155 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="IODP SSDB
+L1 depth variable: 0 of 26,155 datasets (0%)" aria-label="IODP SSDB
+L1 depth variable: 0 of 26,155 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="IODP SSDB
+L2 depth + range (pass): 0 of 26,155 datasets (0%)" aria-label="IODP SSDB
+L2 depth + range (pass): 0 of 26,155 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="IODP SSDB
+L3 range + unit: 0 of 26,155 datasets (0%)" aria-label="IODP SSDB
+L3 range + unit: 0 of 26,155 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td></tr><tr><td><strong>BCO-DMO</strong><br><span class="muted"><code>bcodmo</code></span></td><td class="num">20,934</td><td><div class="cell" tabindex="0" data-tip="BCO-DMO
+Has variableMeasured: 7,107 of 20,934 datasets (34%)" aria-label="BCO-DMO
+Has variableMeasured: 7,107 of 20,934 datasets (34%)"><div class="fig"><span>7,107</span><span class="pct">34%</span></div><div class="meter" aria-hidden="true"><span style="width:33.95%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="BCO-DMO
+L1 depth variable: 2,649 of 20,934 datasets (13%)" aria-label="BCO-DMO
+L1 depth variable: 2,649 of 20,934 datasets (13%)"><div class="fig"><span>2,649</span><span class="pct">13%</span></div><div class="meter" aria-hidden="true"><span style="width:12.65%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="BCO-DMO
+L2 depth + range (pass): 0 of 20,934 datasets (0%)" aria-label="BCO-DMO
+L2 depth + range (pass): 0 of 20,934 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="BCO-DMO
+L3 range + unit: 0 of 20,934 datasets (0%)" aria-label="BCO-DMO
+L3 range + unit: 0 of 20,934 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td></tr><tr><td><strong>OBIS</strong><br><span class="muted"><code>obis</code></span></td><td class="num">5,895</td><td><div class="cell" tabindex="0" data-tip="OBIS
+Has variableMeasured: 1,654 of 5,895 datasets (28%)" aria-label="OBIS
+Has variableMeasured: 1,654 of 5,895 datasets (28%)"><div class="fig"><span>1,654</span><span class="pct">28%</span></div><div class="meter" aria-hidden="true"><span style="width:28.06%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="OBIS
+L1 depth variable: 28 of 5,895 datasets (&lt;1%)" aria-label="OBIS
+L1 depth variable: 28 of 5,895 datasets (&lt;1%)"><div class="fig"><span>28</span><span class="pct"><1%</span></div><div class="meter" aria-hidden="true"><span style="width:0.47%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="OBIS
+L2 depth + range (pass): 0 of 5,895 datasets (0%)" aria-label="OBIS
+L2 depth + range (pass): 0 of 5,895 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="OBIS
+L3 range + unit: 0 of 5,895 datasets (0%)" aria-label="OBIS
+L3 range + unit: 0 of 5,895 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td></tr><tr><td><strong>CCHDO</strong><br><span class="muted"><code>cchdo</code></span></td><td class="num">3,094</td><td><div class="cell" tabindex="0" data-tip="CCHDO
+Has variableMeasured: 2,577 of 3,094 datasets (83%)" aria-label="CCHDO
+Has variableMeasured: 2,577 of 3,094 datasets (83%)"><div class="fig"><span>2,577</span><span class="pct">83%</span></div><div class="meter" aria-hidden="true"><span style="width:83.29%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="CCHDO
+L1 depth variable: 2,577 of 3,094 datasets (83%)" aria-label="CCHDO
+L1 depth variable: 2,577 of 3,094 datasets (83%)"><div class="fig"><span>2,577</span><span class="pct">83%</span></div><div class="meter" aria-hidden="true"><span style="width:83.29%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="CCHDO
+L2 depth + range (pass): 2,577 of 3,094 datasets (83%)" aria-label="CCHDO
+L2 depth + range (pass): 2,577 of 3,094 datasets (83%)"><div class="fig"><span>2,577</span><span class="pct">83%</span></div><div class="meter" aria-hidden="true"><span style="width:83.29%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="CCHDO
+L3 range + unit: 2,577 of 3,094 datasets (83%)" aria-label="CCHDO
+L3 range + unit: 2,577 of 3,094 datasets (83%)"><div class="fig"><span>2,577</span><span class="pct">83%</span></div><div class="meter" aria-hidden="true"><span style="width:83.29%"></span></div></div></td></tr><tr><td><strong>WODB</strong><br><span class="muted"><code>wodb</code></span></td><td class="num">534</td><td><div class="cell" tabindex="0" data-tip="WODB
+Has variableMeasured: 0 of 534 datasets (0%)" aria-label="WODB
+Has variableMeasured: 0 of 534 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="WODB
+L1 depth variable: 0 of 534 datasets (0%)" aria-label="WODB
+L1 depth variable: 0 of 534 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="WODB
+L2 depth + range (pass): 0 of 534 datasets (0%)" aria-label="WODB
+L2 depth + range (pass): 0 of 534 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="WODB
+L3 range + unit: 0 of 534 datasets (0%)" aria-label="WODB
+L3 range + unit: 0 of 534 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td></tr><tr><td><strong>OSMC</strong><br><span class="muted"><code>osmc</code></span></td><td class="num">58</td><td><div class="cell" tabindex="0" data-tip="OSMC
+Has variableMeasured: 29 of 58 datasets (50%)" aria-label="OSMC
+Has variableMeasured: 29 of 58 datasets (50%)"><div class="fig"><span>29</span><span class="pct">50%</span></div><div class="meter" aria-hidden="true"><span style="width:50.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="OSMC
+L1 depth variable: 11 of 58 datasets (19%)" aria-label="OSMC
+L1 depth variable: 11 of 58 datasets (19%)"><div class="fig"><span>11</span><span class="pct">19%</span></div><div class="meter" aria-hidden="true"><span style="width:18.97%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="OSMC
+L2 depth + range (pass): 10 of 58 datasets (17%)" aria-label="OSMC
+L2 depth + range (pass): 10 of 58 datasets (17%)"><div class="fig"><span>10</span><span class="pct">17%</span></div><div class="meter" aria-hidden="true"><span style="width:17.24%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="OSMC
+L3 range + unit: 10 of 58 datasets (17%)" aria-label="OSMC
+L3 range + unit: 10 of 58 datasets (17%)"><div class="fig"><span>10</span><span class="pct">17%</span></div><div class="meter" aria-hidden="true"><span style="width:17.24%"></span></div></div></td></tr><tr class="total"><td>All providers<br><span class="muted">distinct datasets</span></td><td class="num">56,670</td><td><div class="cell" tabindex="0" data-tip="All providers
+Has variableMeasured: 11,367 of 56,670 datasets (20%)" aria-label="All providers
+Has variableMeasured: 11,367 of 56,670 datasets (20%)"><div class="fig"><span>11,367</span><span class="pct">20%</span></div><div class="meter" aria-hidden="true"><span style="width:20.06%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="All providers
+L1 depth variable: 5,265 of 56,670 datasets (9%)" aria-label="All providers
+L1 depth variable: 5,265 of 56,670 datasets (9%)"><div class="fig"><span>5,265</span><span class="pct">9%</span></div><div class="meter" aria-hidden="true"><span style="width:9.29%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="All providers
+L2 depth + range (pass): 2,587 of 56,670 datasets (5%)" aria-label="All providers
+L2 depth + range (pass): 2,587 of 56,670 datasets (5%)"><div class="fig"><span>2,587</span><span class="pct">5%</span></div><div class="meter" aria-hidden="true"><span style="width:4.57%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="All providers
+L3 range + unit: 2,587 of 56,670 datasets (5%)" aria-label="All providers
+L3 range + unit: 2,587 of 56,670 datasets (5%)"><div class="fig"><span>2,587</span><span class="pct">5%</span></div><div class="meter" aria-hidden="true"><span style="width:4.57%"></span></div></div></td></tr></tbody></table></div>
+
+<h2>Other depth signals</h2>
+<p class="muted">Reported separately and never counted as sampling depth: seafloor (water) depth,
+sea-water pressure without a stated conversion, and the literal <code>DepBelowSurf</code> name
+the strict check requires. Depth below the seafloor is out of scope and excluded entirely.</p>
+<div class="scroll"><table><caption class="muted" style="text-align:left;caption-side:bottom;padding-top:8px">Geometry elevation is schema:elevation on spatialCoverage/geo; what it denotes (seafloor or deepest sample) is not yet agreed.</caption><thead><tr><th>Provider</th><th class="num">Datasets</th><th>L1 without range</th><th>Seafloor depth</th><th>Sampling and seafloor told apart</th><th>Pressure only (no depth)</th><th>Strict DepBelowSurf</th><th>Geometry elevation</th></tr></thead><tbody><tr><td><strong>IODP SSDB</strong><br><span class="muted"><code>ssdbiodp</code></span></td><td class="num">26,155</td><td><div class="cell" tabindex="0" data-tip="IODP SSDB
+L1 without range: 0 of 26,155 datasets (0%)" aria-label="IODP SSDB
+L1 without range: 0 of 26,155 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="IODP SSDB
+Seafloor depth: 0 of 26,155 datasets (0%)" aria-label="IODP SSDB
+Seafloor depth: 0 of 26,155 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="IODP SSDB
+Sampling and seafloor told apart: 0 of 26,155 datasets (0%)" aria-label="IODP SSDB
+Sampling and seafloor told apart: 0 of 26,155 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="IODP SSDB
+Pressure only (no depth): 0 of 26,155 datasets (0%)" aria-label="IODP SSDB
+Pressure only (no depth): 0 of 26,155 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="IODP SSDB
+Strict DepBelowSurf: 0 of 26,155 datasets (0%)" aria-label="IODP SSDB
+Strict DepBelowSurf: 0 of 26,155 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="IODP SSDB
+Geometry elevation: 0 of 26,155 datasets (0%)" aria-label="IODP SSDB
+Geometry elevation: 0 of 26,155 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td></tr><tr><td><strong>BCO-DMO</strong><br><span class="muted"><code>bcodmo</code></span></td><td class="num">20,934</td><td><div class="cell" tabindex="0" data-tip="BCO-DMO
+L1 without range: 2,649 of 20,934 datasets (13%)" aria-label="BCO-DMO
+L1 without range: 2,649 of 20,934 datasets (13%)"><div class="fig"><span>2,649</span><span class="pct">13%</span></div><div class="meter" aria-hidden="true"><span style="width:12.65%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="BCO-DMO
+Seafloor depth: 466 of 20,934 datasets (2%)" aria-label="BCO-DMO
+Seafloor depth: 466 of 20,934 datasets (2%)"><div class="fig"><span>466</span><span class="pct">2%</span></div><div class="meter" aria-hidden="true"><span style="width:2.23%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="BCO-DMO
+Sampling and seafloor told apart: 239 of 20,934 datasets (1%)" aria-label="BCO-DMO
+Sampling and seafloor told apart: 239 of 20,934 datasets (1%)"><div class="fig"><span>239</span><span class="pct">1%</span></div><div class="meter" aria-hidden="true"><span style="width:1.14%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="BCO-DMO
+Pressure only (no depth): 225 of 20,934 datasets (1%)" aria-label="BCO-DMO
+Pressure only (no depth): 225 of 20,934 datasets (1%)"><div class="fig"><span>225</span><span class="pct">1%</span></div><div class="meter" aria-hidden="true"><span style="width:1.07%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="BCO-DMO
+Strict DepBelowSurf: 0 of 20,934 datasets (0%)" aria-label="BCO-DMO
+Strict DepBelowSurf: 0 of 20,934 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="BCO-DMO
+Geometry elevation: 0 of 20,934 datasets (0%)" aria-label="BCO-DMO
+Geometry elevation: 0 of 20,934 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td></tr><tr><td><strong>OBIS</strong><br><span class="muted"><code>obis</code></span></td><td class="num">5,895</td><td><div class="cell" tabindex="0" data-tip="OBIS
+L1 without range: 28 of 5,895 datasets (&lt;1%)" aria-label="OBIS
+L1 without range: 28 of 5,895 datasets (&lt;1%)"><div class="fig"><span>28</span><span class="pct"><1%</span></div><div class="meter" aria-hidden="true"><span style="width:0.47%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="OBIS
+Seafloor depth: 79 of 5,895 datasets (1%)" aria-label="OBIS
+Seafloor depth: 79 of 5,895 datasets (1%)"><div class="fig"><span>79</span><span class="pct">1%</span></div><div class="meter" aria-hidden="true"><span style="width:1.34%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="OBIS
+Sampling and seafloor told apart: 0 of 5,895 datasets (0%)" aria-label="OBIS
+Sampling and seafloor told apart: 0 of 5,895 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="OBIS
+Pressure only (no depth): 4 of 5,895 datasets (&lt;1%)" aria-label="OBIS
+Pressure only (no depth): 4 of 5,895 datasets (&lt;1%)"><div class="fig"><span>4</span><span class="pct"><1%</span></div><div class="meter" aria-hidden="true"><span style="width:0.07%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="OBIS
+Strict DepBelowSurf: 0 of 5,895 datasets (0%)" aria-label="OBIS
+Strict DepBelowSurf: 0 of 5,895 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="OBIS
+Geometry elevation: 0 of 5,895 datasets (0%)" aria-label="OBIS
+Geometry elevation: 0 of 5,895 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td></tr><tr><td><strong>CCHDO</strong><br><span class="muted"><code>cchdo</code></span></td><td class="num">3,094</td><td><div class="cell" tabindex="0" data-tip="CCHDO
+L1 without range: 0 of 3,094 datasets (0%)" aria-label="CCHDO
+L1 without range: 0 of 3,094 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="CCHDO
+Seafloor depth: 1,825 of 3,094 datasets (59%)" aria-label="CCHDO
+Seafloor depth: 1,825 of 3,094 datasets (59%)"><div class="fig"><span>1,825</span><span class="pct">59%</span></div><div class="meter" aria-hidden="true"><span style="width:58.99%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="CCHDO
+Sampling and seafloor told apart: 1,825 of 3,094 datasets (59%)" aria-label="CCHDO
+Sampling and seafloor told apart: 1,825 of 3,094 datasets (59%)"><div class="fig"><span>1,825</span><span class="pct">59%</span></div><div class="meter" aria-hidden="true"><span style="width:58.99%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="CCHDO
+Pressure only (no depth): 0 of 3,094 datasets (0%)" aria-label="CCHDO
+Pressure only (no depth): 0 of 3,094 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="CCHDO
+Strict DepBelowSurf: 0 of 3,094 datasets (0%)" aria-label="CCHDO
+Strict DepBelowSurf: 0 of 3,094 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="CCHDO
+Geometry elevation: 2,577 of 3,094 datasets (83%)" aria-label="CCHDO
+Geometry elevation: 2,577 of 3,094 datasets (83%)"><div class="fig"><span>2,577</span><span class="pct">83%</span></div><div class="meter" aria-hidden="true"><span style="width:83.29%"></span></div></div></td></tr><tr><td><strong>WODB</strong><br><span class="muted"><code>wodb</code></span></td><td class="num">534</td><td><div class="cell" tabindex="0" data-tip="WODB
+L1 without range: 0 of 534 datasets (0%)" aria-label="WODB
+L1 without range: 0 of 534 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="WODB
+Seafloor depth: 0 of 534 datasets (0%)" aria-label="WODB
+Seafloor depth: 0 of 534 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="WODB
+Sampling and seafloor told apart: 0 of 534 datasets (0%)" aria-label="WODB
+Sampling and seafloor told apart: 0 of 534 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="WODB
+Pressure only (no depth): 0 of 534 datasets (0%)" aria-label="WODB
+Pressure only (no depth): 0 of 534 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="WODB
+Strict DepBelowSurf: 0 of 534 datasets (0%)" aria-label="WODB
+Strict DepBelowSurf: 0 of 534 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="WODB
+Geometry elevation: 0 of 534 datasets (0%)" aria-label="WODB
+Geometry elevation: 0 of 534 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td></tr><tr><td><strong>OSMC</strong><br><span class="muted"><code>osmc</code></span></td><td class="num">58</td><td><div class="cell" tabindex="0" data-tip="OSMC
+L1 without range: 1 of 58 datasets (2%)" aria-label="OSMC
+L1 without range: 1 of 58 datasets (2%)"><div class="fig"><span>1</span><span class="pct">2%</span></div><div class="meter" aria-hidden="true"><span style="width:1.72%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="OSMC
+Seafloor depth: 0 of 58 datasets (0%)" aria-label="OSMC
+Seafloor depth: 0 of 58 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="OSMC
+Sampling and seafloor told apart: 0 of 58 datasets (0%)" aria-label="OSMC
+Sampling and seafloor told apart: 0 of 58 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="OSMC
+Pressure only (no depth): 3 of 58 datasets (5%)" aria-label="OSMC
+Pressure only (no depth): 3 of 58 datasets (5%)"><div class="fig"><span>3</span><span class="pct">5%</span></div><div class="meter" aria-hidden="true"><span style="width:5.17%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="OSMC
+Strict DepBelowSurf: 0 of 58 datasets (0%)" aria-label="OSMC
+Strict DepBelowSurf: 0 of 58 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="OSMC
+Geometry elevation: 0 of 58 datasets (0%)" aria-label="OSMC
+Geometry elevation: 0 of 58 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td></tr><tr class="total"><td>All providers<br><span class="muted">distinct datasets</span></td><td class="num">56,670</td><td><div class="cell" tabindex="0" data-tip="All providers
+L1 without range: 2,678 of 56,670 datasets (5%)" aria-label="All providers
+L1 without range: 2,678 of 56,670 datasets (5%)"><div class="fig"><span>2,678</span><span class="pct">5%</span></div><div class="meter" aria-hidden="true"><span style="width:4.73%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="All providers
+Seafloor depth: 2,370 of 56,670 datasets (4%)" aria-label="All providers
+Seafloor depth: 2,370 of 56,670 datasets (4%)"><div class="fig"><span>2,370</span><span class="pct">4%</span></div><div class="meter" aria-hidden="true"><span style="width:4.18%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="All providers
+Sampling and seafloor told apart: 2,064 of 56,670 datasets (4%)" aria-label="All providers
+Sampling and seafloor told apart: 2,064 of 56,670 datasets (4%)"><div class="fig"><span>2,064</span><span class="pct">4%</span></div><div class="meter" aria-hidden="true"><span style="width:3.64%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="All providers
+Pressure only (no depth): 232 of 56,670 datasets (&lt;1%)" aria-label="All providers
+Pressure only (no depth): 232 of 56,670 datasets (&lt;1%)"><div class="fig"><span>232</span><span class="pct"><1%</span></div><div class="meter" aria-hidden="true"><span style="width:0.41%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="All providers
+Strict DepBelowSurf: 0 of 56,670 datasets (0%)" aria-label="All providers
+Strict DepBelowSurf: 0 of 56,670 datasets (0%)"><div class="fig"><span>0</span><span class="pct">0%</span></div><div class="meter" aria-hidden="true"><span class="zero" style="width:0.00%"></span></div></div></td><td><div class="cell" tabindex="0" data-tip="All providers
+Geometry elevation: 2,577 of 56,670 datasets (5%)" aria-label="All providers
+Geometry elevation: 2,577 of 56,670 datasets (5%)"><div class="fig"><span>2,577</span><span class="pct">5%</span></div><div class="meter" aria-hidden="true"><span style="width:4.55%"></span></div></div></td></tr></tbody></table></div>
+
+<h2>How a dataset is scored</h2>
+<dl class="defs"><dt>L1</dt><dd>sampling-depth variable identified</dd><dt>L2</dt><dd>sampling depth with numeric minValue and maxValue</dd><dt>L3</dt><dd>sampling depth with numeric range and a recognised unit</dd></dl>
+<p class="muted">A variable counts as sampling depth when its curated name or NERC/CF identifier says
+so (<code>SHACL/depth_vocab.yaml</code>). L2 and L3 must hold on that same variable. The same
+vocabulary generates the SHACL shapes (<code>SHACL/depth_profile.ttl</code>,
+<code>depth_profile_l3.ttl</code>), the load-time alias update and these queries
+(<code>SPARQL/scoreboard/</code>).</p>
+<p>240 of 240 sampled datasets got the same tier from these SPARQL counts and from pyshacl with <code>SHACL/depth_profile_l3.ttl</code> (seed 2026, up to 40 per provider).</p>
+
+<h2>Not measured yet</h2>
+<p class="muted">The graph cannot show these. They wait on targets from the pilot design group;
+page views and crawler totals do not count as adoption.</p>
+<p><strong>Discoverability</strong></p><ul><li>Relevance of results to the agreed test queries</li><li>Time to interpret a record</li></ul>
+<p><strong>Adoption</strong></p><ul><li>Providers updating records after the first publish</li><li>Integrations actually tested (ODIS, DCAT/OGC, MCP agent)</li><li>Users reusing records in a real workflow</li><li>Provider effort and support time per record</li><li>Visibility receipts sent, and whether providers acted on them</li></ul>
+
+<footer>Generated by <code>scripts/scoreboard/scoreboard.py</code> ·
+vocabulary sha256 <code>249616d49308</code> ·
+<code>urn:doos:scoreboard:20261202T204753Z</code></footer>
+</main>
+</body>
+</html>

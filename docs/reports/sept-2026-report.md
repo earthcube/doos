@@ -14,8 +14,7 @@ It seems to me there are a few productds we are working toward.
   * Working with the [revised ODIS efforts](https://search-demo.odis.org/) to get depth into the workflow there.  Goal, make the results of this work into a product that ODIS can directly ingest.  These means "DOOS" needs to become a working repo that generates products for both DeCODER and ODIS Search. 
     * Approaching ways to leverage depth that is in the data but not the UI [https://odis.provisium.io/?q=coral&types=Dataset](https://odis.provisium.io/?q=coral&types=Dataset)
   * shared validations
-2)
-3) A stretch goal is to express these in a manner than can be used my a set of skills or a harness setup (ala loom)
+2) stretch goal is to express these in a manner than can be used my a set of skills or a harness setup (ala loom)
   * Or, provide a means for code / notebook generation
 
 

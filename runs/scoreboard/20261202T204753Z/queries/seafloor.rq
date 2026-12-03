@@ -1,0 +1,5 @@
+SELECT DISTINCT ?src ?d WHERE {
+  GRAPH ?g { ?d a <https://schema.org/Dataset> }
+  BIND(IF(STRSTARTS(STR(?g), "urn:gleaner.io:eco:"), STRBEFORE(STRAFTER(STR(?g), "urn:gleaner.io:eco:"), ":"), IF(STRSTARTS(STR(?g), "urn:doos:"), REPLACE(STRAFTER(STR(?g), "urn:doos:"), ":.*$", ""), REPLACE(STR(?g), "^.*/", ""))) AS ?src)
+  ?d <https://schema.org/variableMeasured> ?pv . { { ?pv <https://schema.org/name> ?n_30 . FILTER(REGEX(STR(?n_30), "^ *(bathy|bathymetry|bot_depth|bottom depth|bottom_depth|btm_depth|btmdepth|depth_bot|depth_bottom|depth_cs|depth_w|depth_water|multibeam_depth|sea_floor_depth|seafloor_depth|site_depth|site_depth_0_tide|station_depth|water depth|water_depth|water_depth_m) *$", "i")) } UNION { ?pv (<https://schema.org/propertyID>|<https://schema.org/url>) ?m_31 . FILTER(REGEX(STR(?m_31), "(sea_floor_depth)|(/P01/current/BATHDPTH/?[ ]*$)|(/P01/current/MBAN)", "i")) } }
+}

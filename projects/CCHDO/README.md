@@ -154,58 +154,79 @@ CONSTRUCT {
 
 ---
 
-## Step 2b — Transform to MLCommons Croissant JSON-LD
+## Step 2b — Transform to MLCommons Croissant / GeoCroissant JSON-LD
 
 ```bash
-.venv/bin/python nc_to_croissant.py [metadata.json] [--shapes SHAPES_TTL] [--output OUT]
+.venv/bin/python nc_to_croissant.py [metadata.json] [--output OUT] [--content-url URL]
+.venv/bin/python nc_to_croissant.py [metadata.json] --geo [--geo-crs compound|crs84]
 ```
 
 | Argument | Default |
 |---|---|
 | `metadata.json` | `33RR20220430_bottle.metadata.json` |
 | `--shapes` | `SHACL_AF/nc_metadata_to_croissant.ttl` |
-| `--output` | `<stem>.croissant.jsonld` |
+| `--output` | `<stem>.croissant.jsonld`, or `<stem>.geocroissant.jsonld` with `--geo` |
+| `--content-url` | the NetCDF file name, relative to the JSON-LD (its sha256 is computed from the local file) |
+| `--geo` | add the GeoCroissant 1.0 depth layer (also applies `SHACL_AF/nc_metadata_to_geocroissant.ttl`) |
+| `--geo-crs` | `compound` = CRS84 + EPSG:5714 mean-sea-level height (default); `crs84` = plain CRS84 |
 
-Produces a [Croissant 1.1](https://docs.mlcommons.org/croissant/docs/croissant-spec-1.1.html)-compliant JSON-LD document describing the dataset for ML tooling.
+Both outputs pass `mlcroissant validate` (Croissant 1.1), with four "recommended"
+warnings: `citeAs`, `datePublished`, `license`, `version`.
 
-**Output structure:**
+- **Identity:** `@id` is the CCHDO landing page plus `#bottle`/`#ctd`
+  (`https://cchdo.ucsd.edu/cruise/33RR20220430#bottle`), the same `@id` CCHDO
+  publishes, plus `url` and `description`.
+- **Context:** the mlcroissant 1.1 standard context, `@vocab` `https://schema.org/`
+  and `"@language": "en"`. mlcroissant rejects `http://schema.org/Dataset` and
+  crashes without `@language`. Values inside a `PropertyValue` stay untagged
+  (type-scoped context), so `"DepBelowSurf"` matches exactly in SPARQL/SHACL.
+- **Fields:** `arrayShape` is `"149,36"`, the comma-separated form mlcroissant
+  parses; scalars have none. The `FileObject` has `contentUrl`, `sha256` and
+  `application/x-netcdf`.
+
+### GeoCroissant depth layer (`--geo`)
+
+Design and decisions: [GEOCROISSANT_APPROACH.md](GEOCROISSANT_APPROACH.md).
+Per-cast values come from the metadata `summary` block (`nc_metadata.py
+--summary`) or, if absent, straight from the sibling `.nc`. Pressures flagged bad,
+not reported or not sampled in `pressure_qc` are ignored.
+
+- `conformsTo`: `http://mlcommons.org/croissant/1.1` and
+  `http://mlcommons.org/croissant/geo/1.0`; `geocr:coordinateReferenceSystem`
+  `"EPSG:4326"` (horizontal).
+- `variableMeasured`:
+  - `DepBelowSurf` (P01 `ADEPZZ01`, `m`): depth computed from CTD pressure with
+    TEOS-10 `gsw.z_from_p` at each cast's latitude, and labelled as derived
+  - `pressure` (P01 `PRESPR01`, `dbar`)
+  - `btm_depth` (seafloor; not counted as sampling depth)
+- `spatialCoverage/geo` and `geosparql:hasGeometry` point at the **same** two
+  geometry nodes:
+  - `…/geometry/casts-3d`: `MULTILINESTRING Z`, one vertical segment per cast from
+    the shallowest to the deepest valid sample. Z is height relative to mean sea
+    level in metres, **negative below the surface**, under
+    `<http://www.opengis.net/def/crs-compound?1=…/OGC/1.3/CRS84&2=…/EPSG/0/5714>`.
+  - `…/geometry/casts-2d`: `MULTIPOINT` of cast positions (CRS84), for 2D-only engines
+- `box` envelopes: two when the casts cross the antimeridian (this cruise:
+  133°E → 161°W).
 
 ```json
-{
-  "@context": { "@vocab": "http://schema.org/", "cr": "http://mlcommons.org/croissant/", ... },
-  "@type": "Dataset",
-  "conformsTo": "http://mlcommons.org/croissant/1.1",
-  "name": "33RR20220430_bottle.nc",
-  "distribution": [
-    {
-      "@type": "cr:FileObject",
-      "name": "33RR20220430_bottle.nc",
-      "encodingFormat": "application/netcdf"
-    }
-  ],
-  "recordSet": [
-    {
-      "@type": "cr:RecordSet",
-      "name": "variables",
-      "field": [
-        {
-          "@type": "cr:Field",
-          "name": "ctd_temperature",
-          "description": "sea_water_temperature",
-          "dataType": "Float",
-          "isArray": true,
-          "arrayShape": "(149, 36)",
-          "source": {
-            "fileObject": { "@id": "urn:cchdo:dataset:.../fileobject" },
-            "extract": { "column": "CTDTMP" }
-          }
-        },
-        ...
-      ]
-    }
-  ]
-}
+"spatialCoverage": { "@type": "Place", "geo": [
+  { "@id": ".../geometry/casts-3d", "@type": ["geosparql:Geometry", "GeoShape"],
+    "geosparql:asWKT": { "@type": "geosparql:wktLiteral",
+      "@value": "<http://www.opengis.net/def/crs-compound?1=http://www.opengis.net/def/crs/OGC/1.3/CRS84&2=http://www.opengis.net/def/crs/EPSG/0/5714> MULTILINESTRING Z ((140.0502 20.9996 -12.6, 140.0502 20.9996 -13.3), ...)" } },
+  { "@type": "GeoShape", "box": "20.9996 133.0289 32.507 180" },
+  { "@type": "GeoShape", "box": "20.9996 -180 32.507 -161.2131" } ] }
 ```
+
+Checks (`pytest tests/test_cchdo_geocroissant.py`):
+- JSON-LD round trip loses nothing
+- WKT parses with Z ≤ 0 and one segment per cast
+- DOOS `SHACL/depth_profile_l3.ttl` gives L3
+- both GeoSPARQL query paths return the same geometry
+- mlcroissant validates
+
+The strict `SHACL/depth_one.ttl` fails only because it requires `xsd:string`
+name/description, and Croissant's `@language` makes them `@en`.
 
 ## SHACL-AF Shapes — Croissant (`SHACL_AF/nc_metadata_to_croissant.ttl`)
 
@@ -217,7 +238,7 @@ The Croissant pipeline extends the shared `cchdo:` intermediate vocabulary with 
 |---|---|---|
 | `cchdo:varSchemaType` | `variables[name].dtype` | Mapped to `sc:Float`, `sc:Integer`, or `sc:Text` IRI |
 | `cchdo:varIsArray` | `len(variables[name].shape) > 0` | `xsd:boolean` |
-| `cchdo:varArrayShape` | `variables[name].shape` | Formatted string, e.g. `"(149, 36)"` |
+| `cchdo:varArrayShape` | `variables[name].shape` | Comma-separated, e.g. `"149,36"` (arrays only) |
 
 **dtype → `cr:dataType` mapping:**
 
@@ -255,14 +276,17 @@ CONSTRUCT {
 
 ```
 CCHDO/
-├── nc_metadata.py                           # Step 1: .nc → metadata JSON
+├── nc_metadata.py                           # Step 1: .nc → metadata JSON (--summary: per-cast values)
 ├── nc_to_jsonld.py                          # Step 2a: metadata JSON → schema.org JSON-LD
-├── nc_to_croissant.py                       # Step 2b: metadata JSON → Croissant JSON-LD
+├── nc_to_croissant.py                       # Step 2b: metadata JSON → Croissant / GeoCroissant (--geo)
+├── GEOCROISSANT_APPROACH.md                 # GeoCroissant depth design and decisions
 ├── SHACL_AF/
 │   ├── nc_metadata_to_schema.ttl            # SHACL-AF shapes for schema.org output
-│   └── nc_metadata_to_croissant.ttl         # SHACL-AF shapes for Croissant output
+│   ├── nc_metadata_to_croissant.ttl         # SHACL-AF shapes for Croissant output
+│   └── nc_metadata_to_geocroissant.ttl      # GeoCroissant depth layer (WKT, depth ranges)
 ├── 33RR20220430_bottle.nc                   # Sample NetCDF file
 ├── 33RR20220430_bottle.metadata.json        # Extracted metadata (Step 1 output)
 ├── 33RR20220430_bottle.schema.shacl.jsonld  # schema.org JSON-LD (Step 2a output)
-└── 33RR20220430_bottle.croissant.jsonld     # Croissant JSON-LD (Step 2b output)
+├── 33RR20220430_bottle.croissant.jsonld     # Croissant JSON-LD (Step 2b output)
+└── 33RR20220430_bottle.geocroissant.jsonld  # GeoCroissant JSON-LD (Step 2b --geo output)
 ```

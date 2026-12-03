@@ -1,5 +1,5 @@
 {
-  "started_at": "2026-06-29T00:26:32.583515+00:00",
+  "started_at": "2026-12-03T01:01:21.428396+00:00",
   "output_dir": "/home/fils/src/Projects/earthcube/doos/projects/AODN/demo-output",
   "records": [
     {
@@ -11,7 +11,10 @@
       "variable_measured_count": 18,
       "has_dep_below_surf": true,
       "nt": "demo-output/528f280c-b151-45c4-9526-e0746510a617.nt",
-      "triple_count": 273
+      "triple_count": 275
     }
-  ]
+  ],
+  "success_count": 1,
+  "failure_count": 0,
+  "failures": []
 }

@@ -7,7 +7,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from rdflib import Dataset, Graph
+from rdflib import RDF, Dataset, Graph, Namespace, URIRef
+
+SH = Namespace("http://www.w3.org/ns/shacl#")
 
 FORMAT_BY_SUFFIX = {
     ".nt": "nt",
@@ -79,8 +81,54 @@ def _skip_sidecar_json(path: Path) -> bool:
     return name.endswith(suffixes)
 
 
-def _validate_graph(data_graph: Graph, shapes_path: Path) -> tuple[bool, str]:
+_TARGET_CACHE: dict[Path, set[URIRef] | None] = {}
+
+
+def _target_classes(shapes_path: Path) -> set[URIRef] | None:
+    """Return the shapes' ``sh:targetClass`` IRIs, or None if not class-targeted only.
+
+    Used to tell "conforms because nothing was targeted" apart from a real pass.
+    When shapes also use other target kinds (``sh:targetNode``,
+    ``sh:targetSubjectsOf``, ...), return None and skip the check.
+    """
+    if shapes_path not in _TARGET_CACHE:
+        shapes = Graph()
+        shapes.parse(str(shapes_path), format="turtle")
+        other = (SH.targetNode, SH.targetSubjectsOf, SH.targetObjectsOf, SH.target)
+        if any(True for pred in other for _ in shapes.triples((None, pred, None))):
+            _TARGET_CACHE[shapes_path] = None
+        else:
+            classes = {o for o in shapes.objects(None, SH.targetClass) if isinstance(o, URIRef)}
+            _TARGET_CACHE[shapes_path] = classes or None
+    return _TARGET_CACHE[shapes_path]
+
+
+def _no_target_message(data_graph: Graph, classes: set[URIRef]) -> str:
+    """Explain an untargeted graph, flagging the common http/https schema.org mix-up."""
+    wanted = ", ".join(sorted(str(c) for c in classes))
+    msg = f"No focus nodes: graph has no instances of {wanted}."
+    swapped = {
+        URIRef(str(c).replace("https://schema.org/", "http://schema.org/"))
+        for c in classes
+        if str(c).startswith("https://schema.org/")
+    }
+    if any((None, RDF.type, c) in data_graph for c in swapped):
+        msg += (
+            " It uses http://schema.org/ while the shapes target https://schema.org/;"
+            " regenerate with the https namespace or normalize before validating."
+        )
+    return msg
+
+
+def _validate_graph(data_graph: Graph, shapes_path: Path) -> tuple[bool | None, str]:
+    """Validate one graph. Returns (None, reason) when no shape targets any node."""
     from pyshacl import validate
+
+    classes = _target_classes(shapes_path)
+    if classes is not None and not any(
+        (None, RDF.type, c) in data_graph for c in classes
+    ):
+        return None, _no_target_message(data_graph, classes)
 
     conforms, _report_graph, report_text = validate(
         data_graph,
@@ -115,7 +163,7 @@ def validate_file(
                         "path": str(path),
                         "graph": identifier,
                         "conforms": conforms,
-                        "message": None if conforms else text,
+                        "message": None if conforms is True else text,
                     }
                 )
             except Exception as e:
@@ -138,7 +186,7 @@ def validate_file(
                 "path": str(path),
                 "graph": None,
                 "conforms": conforms,
-                "message": None if conforms else text,
+                "message": None if conforms is True else text,
             }
         )
     except Exception as e:
@@ -185,8 +233,17 @@ def validate_provider_outputs(
             validate_file(path, rdf_format, shapes_path, remaining_graphs)
         )
 
-    passed = sum(1 for row in checks if row["conforms"])
-    failed = len(checks) - passed
+    passed = sum(1 for row in checks if row["conforms"] is True)
+    failed = sum(1 for row in checks if row["conforms"] is False)
+    no_targets = sum(1 for row in checks if row["conforms"] is None)
+    if missing or failed:
+        status = "FAIL"
+    elif passed == 0:
+        # Nothing was actually validated (shacl: false outputs, no RDF files,
+        # or only graphs without focus nodes). Do not report that as a pass.
+        status = "SKIP"
+    else:
+        status = "PASS"
     return {
         "provider": provider.name,
         "shapes": str(shapes_path),
@@ -196,5 +253,7 @@ def validate_provider_outputs(
         "results": checks,
         "passed": passed,
         "failed": failed,
-        "conforms": not missing and failed == 0,
+        "no_targets": no_targets,
+        "status": status,
+        "conforms": None if status == "SKIP" else status == "PASS",
     }

@@ -153,7 +153,16 @@ def cmd_run(args: argparse.Namespace) -> int:
             return 1
         summaries.append(manifest)
         print(f"[{name}] exit {manifest['exit_code']}  manifest {manifest['manifest']}")
-        if not args.dry_run and not args.no_report:
+        if manifest["exit_code"] != 0 and not args.dry_run and not args.no_report:
+            # The outputs on disk predate this failed run; a report would present
+            # stale metrics as if this run produced them.
+            print(
+                f"[{name}] report skipped: run failed (exit {manifest['exit_code']}); "
+                f"published outputs were not regenerated. Use `report --provider "
+                f"{name}` to measure them anyway.",
+                file=sys.stderr,
+            )
+        elif not args.dry_run and not args.no_report:
             document = build_report(
                 root=root,
                 provider=provider,
@@ -276,12 +285,16 @@ def cmd_validate(args: argparse.Namespace) -> int:
             limit=limit,
         )
         reports.append(report)
-        status = "PASS" if report["conforms"] else "FAIL"
-        print(
+        status = report["status"]
+        line = (
             f"[{name}] {status}  passed={report['passed']} "
-            f"failed={report['failed']} missing={len(report['missing_outputs'])}"
+            f"failed={report['failed']} no_targets={report['no_targets']} "
+            f"missing={len(report['missing_outputs'])}"
         )
-        if not report["conforms"]:
+        if report["skipped_outputs"]:
+            line += f" skipped={len(report['skipped_outputs'])} (shacl: false)"
+        print(line)
+        if status == "FAIL":
             overall = 1
 
     if args.output:

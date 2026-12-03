@@ -20,14 +20,16 @@ Each provider's RDF is pushed to the running server over the SPARQL
 | Provider | Source | Format | Target graph |
 |---|---|---|---|
 | ARGO | `projects/ARGO/data/output/*.nt` | N-Triples | `urn:doos:argo` |
-| OBIS | `projects/OBIS/output.nq` | N-Quads | embedded graph names |
-| AODN | `projects/AODN/output/output.json` | JSON-LD | `urn:doos:aodn` |
-| BODC | `projects/BODC/output/bodc_harvest.nq` | N-Quads | embedded graph names |
+| OBIS | `projects/OBIS/output.nq` | N-Quads | `urn:doos:obis` (collapsed) |
+| AODN | `projects/AODN/output/AODN_GN4_depth_metadata.jsonld` | JSON-LD | `urn:doos:aodn` |
+| AODN crawl | `projects/AODN/output/aodn_crawl_sample200.nt` (200 catalogue records) | N-Triples | `urn:doos:aodn` |
+| BODC | `projects/BODC/output/bodc_validated.nq` (SHACL-passing) | N-Quads | `urn:doos:bodc` (collapsed) |
 | BCO-DMO | `projects/BCO-DMO/output/output.nt` | N-Triples | `urn:doos:bcodmo` |
 
 Triple formats (`nt`, `ttl`, `jsonld`) are loaded into the named graph declared by
-`graph:` in the config. Quad formats (`nq`, `trig`) already carry their own graph
-names, so the `graph:` field is omitted for them.
+`graph:` in the config. Quad formats (`nq`, `trig`) carry their own graph
+names; omit `graph:` to keep them, or set it (as the default config does for OBIS
+and BODC) to collapse every embedded graph into that one IRI.
 
 > **JSON-LD note:** Oxigraph 0.5.x parses JSON-LD natively
 > (`application/ld+json`), so JSON-LD sources are loaded as-is — there is **no**

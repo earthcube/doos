@@ -1,0 +1,10 @@
+{
+  "method": "Random sample per provider (half L1, half not), CONSTRUCT from the endpoint, validated with pyshacl against SHACL/depth_profile_l3.ttl",
+  "seed": 2026,
+  "perProvider": 40,
+  "sampled": 240,
+  "checked": 240,
+  "agree": 240,
+  "mismatches": [],
+  "errors": []
+}

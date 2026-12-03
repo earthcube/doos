@@ -44,6 +44,80 @@ ISO The template includes root element xpath for ISO19139 and ISO19139-1 (see li
     <xsl:variable name="allowedsymbols"
         select="concat($uppercase, $smallcase, $numbers, $otherchar)"/>
 
+    <!--############################################################-->
+    <!--## Vertical extent -> depth below sea surface               ##-->
+    <!--############################################################-->
+    <!-- ISO EX_VerticalExtent becomes schema:minValue / schema:maxValue on the
+         depth variableMeasured (DOOS depth profile L2). Values are converted to
+         depth below the surface, positive down, only when the direction is known
+         or unambiguous; anything else is skipped rather than guessed.
+         Direction: gml axisDirection (up|down), else an EPSG depth CRS
+         (5715, 5831, 5866) = down or height CRS (5714, 5829, 3855, 5773, 5703) = up,
+         else unknown. down needs both values >= 0; up needs both <= 0 (negated);
+         unknown accepts all >= 0 as depth or all <= 0 as height. Mixed signs, or
+         positive heights (above the surface), are skipped.
+         Units: axis uom metres/feet, or metres for the EPSG CRSs above; no uom and
+         no EPSG code = no unitText (the range still counts for L2); any other uom
+         (e.g. dbar) = skipped. -->
+    <xsl:variable name="vExt"
+        select="(//gmd:identificationInfo//gmd:EX_VerticalExtent[
+            string(number(gmd:minimumValue/gco:Real)) != 'NaN' and
+            string(number(gmd:maximumValue/gco:Real)) != 'NaN'])[1]"/>
+    <xsl:variable name="vA" select="number($vExt/gmd:minimumValue/gco:Real)"/>
+    <xsl:variable name="vB" select="number($vExt/gmd:maximumValue/gco:Real)"/>
+    <xsl:variable name="vLo" select="($vA &lt;= $vB) * $vA + ($vA &gt; $vB) * $vB"/>
+    <xsl:variable name="vHi" select="($vA &lt;= $vB) * $vB + ($vA &gt; $vB) * $vA"/>
+    <xsl:variable name="vCrsText"
+        select="translate(concat($vExt/gmd:verticalCRS/@xlink:href, ' ', string($vExt/gmd:verticalCRS)), $uppercase, $smallcase)"/>
+    <xsl:variable name="vEpsgDown"
+        select="contains($vCrsText, 'epsg') and (contains($vCrsText, '5715') or
+            contains($vCrsText, '5831') or contains($vCrsText, '5866'))"/>
+    <xsl:variable name="vEpsgUp"
+        select="contains($vCrsText, 'epsg') and (contains($vCrsText, '5714') or
+            contains($vCrsText, '5829') or contains($vCrsText, '3855') or
+            contains($vCrsText, '5773') or contains($vCrsText, '5703'))"/>
+    <xsl:variable name="vAxisDir"
+        select="translate(normalize-space(($vExt/gmd:verticalCRS//*[local-name() = 'axisDirection'])[1]), $uppercase, $smallcase)"/>
+    <xsl:variable name="vUom"
+        select="translate(normalize-space(($vExt/gmd:verticalCRS//@*[local-name() = 'uom'])[1]), $uppercase, $smallcase)"/>
+    <xsl:variable name="vDir">
+        <xsl:choose>
+            <xsl:when test="$vAxisDir = 'up' or $vAxisDir = 'down'">
+                <xsl:value-of select="$vAxisDir"/>
+            </xsl:when>
+            <xsl:when test="$vEpsgDown or contains($vCrsText, 'depth')">down</xsl:when>
+            <xsl:when test="$vEpsgUp or contains($vCrsText, 'height')">up</xsl:when>
+            <xsl:otherwise>unknown</xsl:otherwise>
+        </xsl:choose>
+    </xsl:variable>
+    <xsl:variable name="vUnit">
+        <xsl:choose>
+            <xsl:when test="contains('|m|metre|metres|meter|meters|epsg:9001|urn:ogc:def:uom:epsg::9001|', concat('|', $vUom, '|')) and $vUom != ''">m</xsl:when>
+            <xsl:when test="$vUom = 'ft' or $vUom = 'feet' or $vUom = 'foot'">ft</xsl:when>
+            <xsl:when test="$vUom = '' and ($vEpsgDown or $vEpsgUp)">m</xsl:when>
+            <xsl:when test="$vUom = ''"/>
+            <xsl:otherwise>INVALID</xsl:otherwise>
+        </xsl:choose>
+    </xsl:variable>
+    <!-- 1 = values are depths, -1 = values are heights (negate), 0 = skip -->
+    <xsl:variable name="vSign">
+        <xsl:choose>
+            <xsl:when test="$vDir = 'down' and $vLo &gt;= 0">1</xsl:when>
+            <xsl:when test="$vDir = 'up' and $vHi &lt;= 0">-1</xsl:when>
+            <xsl:when test="$vDir = 'unknown' and $vLo &gt;= 0">1</xsl:when>
+            <xsl:when test="$vDir = 'unknown' and $vHi &lt;= 0">-1</xsl:when>
+            <xsl:otherwise>0</xsl:otherwise>
+        </xsl:choose>
+    </xsl:variable>
+    <xsl:variable name="vdOk" select="boolean($vExt) and number($vSign) != 0 and $vUnit != 'INVALID'"/>
+    <xsl:variable name="vdMin" select="(number($vSign) = 1) * $vLo + (number($vSign) = -1) * (0 - $vHi)"/>
+    <xsl:variable name="vdMax" select="(number($vSign) = 1) * $vHi + (number($vSign) = -1) * (0 - $vLo)"/>
+    <xsl:variable name="nSampleDims"
+        select="count(//gmd:contentInfo//gmd:MD_SampleDimension[gmd:name//gmd:code/gco:CharacterString[normalize-space() != '']])"/>
+    <xsl:variable name="hasDepthDim"
+        select="count(//gmd:contentInfo//gmd:MD_SampleDimension[
+            translate(normalize-space((gmd:name/gmd:RS_Identifier/gmd:code/gco:CharacterString | gmd:name/gmd:MD_Identifier/gmd:code/gco:CharacterString)[1]), $uppercase, $smallcase) = 'depth']) > 0"/>
+
 
     <xsl:variable name="authorRoles" select="'editor,coAuthor,author,originator,principalInvestigator'"/>
     <xsl:variable name="creatorRoles" select="'editor,coAuthor,author,originator,principalInvestigator'"/>
@@ -628,8 +702,7 @@ ISO The template includes root element xpath for ISO19139 and ISO19139-1 (see li
                 count(descendant::gmd:code) > 0]) > 0"/>
 
 
-        <xsl:variable name="hasVariables"
-            select="count(//gmd:contentInfo//gmd:MD_SampleDimension[gmd:name//gmd:code/gco:CharacterString[normalize-space() != '']]) > 0"/>
+        <xsl:variable name="hasVariables" select="$nSampleDims > 0 or $vdOk"/>
         <xsl:variable name="hasIdentifiers"
             select="
                 string-length(normalize-space(//gmd:dataSetURI/gco:CharacterString)) > 0 or
@@ -1441,12 +1514,53 @@ ISO The template includes root element xpath for ISO19139 and ISO19139-1 (see li
                     <xsl:text>"</xsl:text>
                 </xsl:if>
 
+                <!-- Depth dimension: take the range from EX_VerticalExtent when the
+                     dimension's own units (if any) are a length the extent can share. -->
+                <xsl:variable name="unitsLower" select="translate($varUnitsText, $uppercase, $smallcase)"/>
+                <xsl:if test="translate($varCode, $uppercase, $smallcase) = 'depth' and $vdOk and
+                    ($unitsLower = '' or contains('|m|metre|metres|meter|meters|ft|feet|foot|', concat('|', $unitsLower, '|')))">
+                    <xsl:text>,&#10;    "minValue": </xsl:text>
+                    <xsl:value-of select="$vdMin"/>
+                    <xsl:text>,&#10;    "maxValue": </xsl:text>
+                    <xsl:value-of select="$vdMax"/>
+                    <xsl:if test="$unitsLower = '' and $vUnit != ''">
+                        <xsl:text>,&#10;    "unitText": "</xsl:text>
+                        <xsl:value-of select="$vUnit"/>
+                        <xsl:text>"</xsl:text>
+                    </xsl:if>
+                </xsl:if>
+
                 <xsl:text>&#10;  }</xsl:text>
                 <xsl:if test="position() != last()">
                     <xsl:text>,&#10;</xsl:text>
                 </xsl:if>
             </xsl:if>
         </xsl:for-each>
+
+        <!-- No depth dimension (typical of GeoNetwork / SeaDataNet records): add a
+             depth variable derived from the vertical extent. ADEPZZ01 is NERC P01
+             "depth below surface of the water body", as in the ODIS depth example. -->
+        <xsl:if test="$vdOk and not($hasDepthDim)">
+            <xsl:if test="$nSampleDims > 0">
+                <xsl:text>,&#10;</xsl:text>
+            </xsl:if>
+            <xsl:text>{&#10;</xsl:text>
+            <xsl:text>    "@type": "PropertyValue",&#10;</xsl:text>
+            <xsl:text>    "name": "DepBelowSurf",&#10;</xsl:text>
+            <xsl:text>    "alternateName": "vertical extent",&#10;</xsl:text>
+            <xsl:text>    "propertyID": "http://vocab.nerc.ac.uk/collection/P01/current/ADEPZZ01/",&#10;</xsl:text>
+            <xsl:text>    "description": "Depth range of the resource from ISO 19115 EX_VerticalExtent, as depth below the sea surface (positive down).",&#10;</xsl:text>
+            <xsl:text>    "minValue": </xsl:text>
+            <xsl:value-of select="$vdMin"/>
+            <xsl:text>,&#10;    "maxValue": </xsl:text>
+            <xsl:value-of select="$vdMax"/>
+            <xsl:if test="$vUnit != ''">
+                <xsl:text>,&#10;    "unitText": "</xsl:text>
+                <xsl:value-of select="$vUnit"/>
+                <xsl:text>"</xsl:text>
+            </xsl:if>
+            <xsl:text>&#10;  }</xsl:text>
+        </xsl:if>
     </xsl:template>
 
 

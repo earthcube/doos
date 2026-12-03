@@ -48,10 +48,21 @@ flowchart TB
 | Path | Skills |
 |------|--------|
 | **Data pipeline** | `doos-bco-dmo-index` → monorepo load → graph → `doos-sparql` (preferred) or `doos-graph-inspect` |
+| **Single-file graph** | `scripts/rete/build_rete.py` → `doos.rete` (GitHub) → `doos-rete` |
 | **Packaging** | `doos-rocrate-from-url` (standalone; any downloadable file) |
 | **Practice / process** | `doos-fair-interview` (standalone; person or repository) |
 
 ## Skills
+
+### [`doos-rete`](doos-rete/)
+
+**Query the DOOS graph as one `.rete` file, locally or in place over HTTP.**
+
+Wraps the rete CLI (`scripts/query_rete.py`, linked to `scripts/rete/query_rete.py`):
+the Dataset Card, then named queries (datasets per provider, `DepBelowSurf`
+ranges, search, one dataset), then ad-hoc SPARQL. Data is in named graphs
+`urn:doos:<provider>`; queries use `--union-default-graph`. Needs the `rete`
+CLI.
 
 ### [`doos-bco-dmo-index`](doos-bco-dmo-index/)
 

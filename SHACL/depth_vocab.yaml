@@ -1,0 +1,181 @@
+# DOOS depth vocabulary — single source of truth for "is this sampling depth?"
+#
+# Generated from this file (do not hand-edit the outputs):
+#   SHACL/depth_profile.ttl        L1 + L2 (pass = sampling depth with numeric range)
+#   SHACL/depth_profile_l3.ttl     L1 + L2 + L3 (adds a recognised unit)
+#   SPARQL/alias_depthbelowsurf.ru load --alias UPDATE
+#   SPARQL/scoreboard/*.rq         scoreboard count queries
+# Regenerate:  python scripts/scoreboard/build_depth_vocab.py
+#
+# Scope: sampling / measurement depth in the water column, positive down.
+#   - Seafloor depth (water depth at the station) is reported separately and
+#     never counts as sampling depth.
+#   - Depth below the seafloor (sediment, cores, mbsf) is out of scope and
+#     excluded entirely.
+#   - Sea-water pressure is reported separately; it does not count as depth
+#     unless a conversion method is stated (not modelled yet).
+#
+# How a schema:variableMeasured PropertyValue is classified (first match wins):
+#   1. seafloor     name in seafloor.names            OR id matches seafloor.id_patterns
+#   2. excluded     name in below_seafloor.names      OR unitText in below_seafloor.unit_patterns
+#   3. sampling     name in sampling.names
+#   4. pressure     name in pressure.names            OR id matches pressure.id_patterns
+#   5. sampling     id matches sampling.id_patterns
+#   6. (none)
+# "id" = schema:propertyID or schema:url (string or IRI). Names are compared
+# lower-cased with surrounding spaces trimmed. Curated names win over ids
+# because providers attach P09 DEPH to seafloor fields (water_depth,
+# site_depth) and P01 PRESPR01 to Seabird depSM. Name lists were checked
+# against BCO-DMO schema:description text on the public graph (Dec 2026).
+#
+# Tiers (per schema:Dataset):
+#   L1  at least one sampling-depth variable
+#   L2  L1 and that same variable has numeric schema:minValue and schema:maxValue
+#   L3  L2 and that same variable has a recognised unit (units.accepted)
+# Pass = L2.
+#
+# Regex rules (shared by SPARQL in QLever, Oxigraph and pyshacl/rdflib):
+# case-insensitive, no backslashes (use [.] for a literal dot, [ ] for space).
+
+sampling:
+  id_patterns:
+    - "/standard_name/depth/?[ ]*$"          # CF standard name (NERC P07 form used by CCHDO)
+    - "/cf-standard-names/depth/?[ ]*$"      # CF standard name (cf-pcmdi URL form used by AODN)
+    - "/P09/current/DEPH/?[ ]*$"             # NERC P09 DEPH
+    - "/P01/current/ADEPZZ01/?[ ]*$"         # NERC P01 depth below surface (ODIS example)
+    - "/OG1/current/DEPTH/?[ ]*$"            # OceanGliders OG1
+    - "^depth$"                              # bare propertyID (OSMC / ERDDAP)
+  names:
+    - depth
+    - depth (m)
+    - depth_m
+    - depth_ft
+    - depth_feet
+    - depth_n                                 # BCO-DMO: nominal sample depth
+    - depth_r
+    - depth_ctd
+    - ctd_depth
+    - ctddepth
+    - depth_geotrc_ctd
+    - depth_actual
+    - actual_depth
+    - depth_sample
+    - sample_depth
+    - sampling_depth
+    - min_sample_depth
+    - target_depth
+    - depth_target
+    - depth_trap
+    - depth_tow
+    - depth_open
+    - depth_close
+    - depth_begin
+    - depth_start
+    - start_depth
+    - depth_end
+    - depth_mid
+    - depth_min
+    - depth_max
+    - min_depth
+    - mindepth
+    - maxdepth
+    - minimumdepthinmeters
+    - maximumdepthinmeters
+    - depth_pi
+    - depsm
+    - smdepth
+    - fmdepth
+    - package_depth
+    - btl_depth
+    - depbelowsurf
+
+seafloor:
+  id_patterns:
+    - "sea_floor_depth"                      # CF sea_floor_depth_below_sea_surface (and _below_geoid)
+    - "/P01/current/BATHDPTH/?[ ]*$"         # NERC P01 bathymetric depth
+    - "/P01/current/MBAN"                    # NERC P01 multibeam bathymetry
+  names:
+    - btm_depth
+    - btmdepth
+    - bot_depth
+    - depth_bot
+    - bottom_depth
+    - bottom depth
+    - depth_bottom
+    - water_depth
+    - water_depth_m
+    - water depth
+    - depth_water
+    - site_depth
+    - site_depth_0_tide
+    - station_depth
+    - seafloor_depth
+    - sea_floor_depth
+    - multibeam_depth
+    - bathymetry
+    - bathy
+    - depth_w                                 # BCO-DMO: 'water depth' / 'depth of water'
+    - depth_cs                                # BCO-DMO: chirp sonar water depth
+  # Deliberately in neither list: max_depth (BCO-DMO uses it for both 'Maximum
+  # Station Depth' and sample/animal maximum depth), so its propertyID decides.
+
+below_seafloor:
+  # Out of scope. Matching variables are excluded, never counted or listed.
+  names:
+    - sediment_depth
+    - sed_depth
+    - depth_sed
+    - depth_core
+    - core_depth
+    - depth_in_core
+    - depth_cmbsf
+    - depth_mbsf
+    - mbsf
+    - cmbsf
+  unit_patterns:
+    - "mbsf"
+    - "cmbsf"
+    - "below[ ]*sea[ ]*floor"
+    - "below[ ]*seabed"
+
+pressure:
+  id_patterns:
+    - "sea_water_pressure"                   # CF (includes _due_to_sea_water)
+    - "/P01/current/PRESPR01/?[ ]*$"
+    - "/P01/current/PRESPS"
+    - "/P01/current/PRESABS"
+  names:
+    - pressure
+    - press
+    - pres
+    - ctd_pressure
+    - ctd_pressure_raw
+    - rev_pressure
+    - downcast_pressure
+    - press_max
+    - prdm
+    - prsm
+
+units:
+  # L3: recognised length units for depth (lower-cased, trimmed, exact match).
+  # Metres and feet only; centimetre/millimetre depths are usually sediment and
+  # are left at L2.
+  accepted:
+    - m
+    - meter
+    - meters
+    - metre
+    - metres
+    - meter (m)
+    - meters (m)
+    - metre (m)
+    - metres (m)
+    - "m (meters)"
+    - ft
+    - feet
+    - foot
+    - feet (ft)
+    - "http://qudt.org/vocab/unit/M"
+    - "http://qudt.org/vocab/unit/FT"
+    - MTR
+    - FOT

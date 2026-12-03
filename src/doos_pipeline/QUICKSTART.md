@@ -11,6 +11,9 @@ python -m doos_pipeline --help
 
 `uv run` works the same: `PYTHONPATH=src uv run python -m doos_pipeline …`
 
+Run `uv sync` first so the root `.venv` has the wrapper, loader and AODN
+dependencies (PyYAML, pyoxigraph, pandas, lxml, saxonche, …).
+
 ---
 
 ## 1. See what is registered
@@ -41,7 +44,14 @@ python -m doos_pipeline run --all --dry-run    # print commands only
 python -m doos_pipeline run --all
 ```
 
-Each run writes `runs/doos_pipeline/<utc>/run.json` and `report.jsonld`.
+Each run writes `runs/doos_pipeline/<utc>/run.json` and `report.jsonld`
+(`--all`: one `<provider>/` subdirectory each, plus a roll-up `report.jsonld`).
+Two invocations in the same second get `<utc>-2`, `<utc>-3`, … instead of
+overwriting each other.
+
+If a provider step fails (`[aodn] exit 1`), no `report.jsonld` is written for
+it: the outputs on disk were not regenerated. `report --provider aodn` still
+measures them if you want the numbers anyway.
 
 ---
 
@@ -97,6 +107,18 @@ python -m doos_pipeline validate --all --limit 0
 # --- push into local Oxigraph; alias depth names to DepBelowSurf ---
 python -m doos_pipeline load -- --wait --alias
 ```
+
+`load` reads its own source list,
+[`scripts/loadToOxigraph/oxigraph_load.yaml`](../../scripts/loadToOxigraph/oxigraph_load.yaml),
+not `config.yaml` `outputs`. By default it loads ARGO `data/output/*.nt`, OBIS
+`output.nq`, AODN `output/AODN_GN4_depth_metadata.jsonld` (the sample record)
+and `output/aodn_crawl_sample200.nt` (200 catalogue records),
+BODC `output/bodc_validated.nq` (SHACL-passing records only) and BCO-DMO
+`output/output.nt`. An AODN `--uuid` / `--uuid-file` run writes
+`<uuid>.jsonld` files, which the default config does not pick up: add them to
+the `aodn` source's `path`. Don't point it at the whole `output/` directory:
+the `jsonld` format also matches `.json`, which would load `run.json` and the
+legacy `http://schema.org/` `output.json`.
 
 PDF from the last report (separate tool, needs `reportlab`):
 
@@ -172,6 +194,7 @@ python -m doos_pipeline report --all --output /tmp/doos.report.jsonld
 python -m doos_pipeline validate --provider aodn
 python -m doos_pipeline validate --provider bodc --limit 0 --output /tmp/bodc_shacl.json
 python -m doos_pipeline validate --provider bcodmo --shapes SHACL/googleRequired.ttl --json
+python -m doos_pipeline validate --provider argo --shapes SHACL/vertical_coord.ttl   # raw depth/pressure names
 
 # Load (forwards to scripts/loadToOxigraph/loadToOxigraph.py)
 python -m doos_pipeline load --dry-run -- --wait
@@ -180,6 +203,37 @@ python -m doos_pipeline load -- --wait --alias
 python -m doos_pipeline load -- --wait --export output/doos.nq
 python -m doos_pipeline load -- --export-only --alias    # alias a store that is already loaded
 ```
+
+Reading `validate` output:
+
+```
+[aodn] PASS  passed=2 failed=0 no_targets=1 missing=0
+[cioos] SKIP  passed=0 failed=0 no_targets=0 missing=0 skipped=1 (shacl: false)
+[bcodmo] FAIL  passed=0 failed=1 no_targets=0 missing=0
+```
+
+- `PASS`: at least one file/graph validated and none failed (exit 0)
+- `FAIL`: any violation or missing output (exit 1)
+- `SKIP`: nothing was actually validated (exit 0). Not a pass
+- `no_targets`: the graph has no instance the shapes target (no `https://schema.org/Dataset`),
+  so it was not checked; the `--json` message flags an `http://schema.org/` graph
+- `skipped`: outputs marked `shacl: false` in `config.yaml`
+
+`depth_one.ttl` is the strict post-alias check (exactly one `name` and
+`description`, plus a `DepBelowSurf` `variableMeasured`). Published files that
+use raw depth names (ARGO, OBIS, CCHDO, BCO-DMO) fail it; `load -- --alias`
+adds `DepBelowSurf` in the store, not in the files. For raw provider files use
+`--shapes SHACL/vertical_coord.ttl`, which accepts depth / in-water pressure
+aliases but keeps the `name` / `description` checks: ARGO passes it, while OBIS
+(auxiliary graph with no `name`/`description`) and CCHDO (`description`) still
+fail. Read the `--json` messages before assuming a failure is about depth.
+
+`--shapes SHACL/depth_profile.ttl` is the relaxed, tiered depth check (no
+`name`/`description` rules): L1 = a sampling-depth variable by curated name or
+NERC/CF id, L2 (pass) = numeric `minValue`/`maxValue` on it;
+`depth_profile_l3.ttl` also needs metres or feet. Seafloor depth and pressure
+never count. Today most local outputs stop at L1 (AODN, ARGO and OBIS name depth
+but publish no range). See [`scripts/scoreboard/README.md`](../../scripts/scoreboard/README.md).
 
 Skip the JSON-LD report after a harvest:
 

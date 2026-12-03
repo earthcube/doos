@@ -86,8 +86,25 @@ def write_manifest(work_dir: Path, manifest: dict) -> Path:
 
 
 def default_work_dir(root: Path, runs_dir: str) -> Path:
+    """Create and return a fresh ``<runs_dir>/<utc>`` directory.
+
+    The stamp has one-second resolution, so back-to-back invocations can
+    collide. The directory is claimed with ``mkdir(exist_ok=False)`` and a
+    ``-2``, ``-3``, ... suffix is appended until an unused name is found, so
+    one run never overwrites another run's ``report.jsonld`` / ``run.json``.
+    """
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    return root / runs_dir / stamp
+    base = root / runs_dir
+    base.mkdir(parents=True, exist_ok=True)
+    candidate = base / stamp
+    suffix = 2
+    while True:
+        try:
+            candidate.mkdir()
+            return candidate
+        except FileExistsError:
+            candidate = base / f"{stamp}-{suffix}"
+            suffix += 1
 
 
 def run_provider(

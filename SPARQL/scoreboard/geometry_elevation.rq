@@ -1,0 +1,10 @@
+# DOOS depth scoreboard: Geometry elevation
+# schema:elevation on spatialCoverage/geo (meaning not yet agreed)
+# Generated from SHACL/depth_vocab.yaml by scripts/scoreboard/build_depth_vocab.py
+SELECT ?src (COUNT(DISTINCT ?d) AS ?datasets) WHERE {
+  GRAPH ?g { ?d a <https://schema.org/Dataset> }
+  BIND(IF(STRSTARTS(STR(?g), "urn:gleaner.io:eco:"), STRBEFORE(STRAFTER(STR(?g), "urn:gleaner.io:eco:"), ":"), IF(STRSTARTS(STR(?g), "urn:doos:"), REPLACE(STRAFTER(STR(?g), "urn:doos:"), ":.*$", ""), REPLACE(STR(?g), "^.*/", ""))) AS ?src)
+  ?d <https://schema.org/spatialCoverage>/<https://schema.org/geo>/<https://schema.org/elevation> ?elev .
+}
+GROUP BY ?src
+ORDER BY DESC(?datasets)

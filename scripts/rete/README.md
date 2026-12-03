@@ -84,6 +84,107 @@ for the scans. Fixes to try:
 - simpler tier queries for rete
 - a precomputed tier flag per dataset
 
+## Querying: script and agent skill
+
+`query_rete.py` wraps `rete sparql` (local path) and `rete sparql-url` (URL) with
+named queries and table output. Standard library only, plus the rete CLI. The
+default target is the copy on GitHub,
+`https://raw.githubusercontent.com/earthcube/doos/main/scripts/rete/output/doos.rete`,
+queried in place over HTTP range requests. `--local` uses the repo build.
+
+```bash
+python scripts/rete/query_rete.py --list                 # named queries
+python scripts/rete/query_rete.py card                   # Dataset Card (two range reads)
+python scripts/rete/query_rete.py datasets               # datasets per provider graph
+python scripts/rete/query_rete.py depth --limit 10       # DepBelowSurf min/max/unit
+python scripts/rete/query_rete.py search --text squid
+python scripts/rete/query_rete.py dataset --iri https://www.bco-dmo.org/dataset/471977
+python scripts/rete/query_rete.py --sparql 'SELECT (COUNT(*) AS ?n) WHERE { ?s ?p ?o }'
+python scripts/rete/query_rete.py datasets --local --json
+```
+
+For agents: the skill `skills/DOOS_bundle/doos-rete/` (`SKILL.md`) points at
+this script (`scripts/query_rete.py` there is a symlink to it). It covers the
+workflow (card, then named queries, then SPARQL), the data model and the speed
+caveats. To use it in Claude Code, link it into a skills folder:
+
+```bash
+mkdir -p .claude/skills && ln -s ../../skills/DOOS_bundle/doos-rete .claude/skills/doos-rete
+```
+
+### Demo with Pi
+
+[Pi](https://github.com/badlogic/pi-mono) (the `pi` coding agent, 1.7.0 tested)
+implements the Agent Skills spec, so it loads `skills/DOOS_bundle/doos-rete/`
+as is. The agent reads `SKILL.md`, runs `scripts/query_rete.py` with its bash
+tool, and answers from the results.
+
+**You need:**
+- The `rete` CLI on PATH (`cargo install rete-cli --locked`) and `python3`.
+- Pi with a model provider configured (`pi`, then `/login`, or an API key; see
+  Pi's `docs/providers.md`). Any model that can use tools works.
+- A clone of this repo with `skills/DOOS_bundle/doos-rete/` in it. The skill
+  only reads the file from GitHub, so no virtualenv is needed.
+
+**One-shot runs** (`-p` prints the answer and exits). Run them from the repo
+root; `--skill` loads the skill for this run only:
+
+```bash
+pi --skill skills/DOOS_bundle/doos-rete -p \
+  "Using the doos-rete skill, how many datasets does each provider have in the DOOS rete file on GitHub?"
+
+pi --skill skills/DOOS_bundle/doos-rete -p \
+  "Which datasets in the DOOS rete file on GitHub sample deeper than 1000 m? Give counts per provider and list them."
+```
+
+**Interactive run.** This is better for a live demo, because the audience sees
+each `query_rete.py` call and its output:
+
+```bash
+pi --skill skills/DOOS_bundle/doos-rete
+```
+
+Then type `/skill:doos-rete` followed by the question. That forces the skill
+to load; otherwise the model picks it from its description.
+
+Example questions:
+- *What is in the DOOS rete file on GitHub?* → card: 3 graphs, 74,433 triples
+- *How many datasets does each provider have?*
+- *Which datasets sample deeper than 1000 m?*
+- *Find datasets about squid and show everything about one of them.*
+- *What are the most common variableMeasured names?*
+
+**Expected answers** (2 Dec 2026 build, both checked with Pi using the default
+model in `~/.pi/agent/settings.json`):
+
+| Question | Answer |
+|---|---|
+| Datasets per provider | `urn:doos:argo` 2,458, `urn:doos:aodn` 200, `urn:doos:bcodmo` 76 (2,734 in all) |
+| Deeper than 1000 m | 4, all AODN: EAC3 deep-water mooring (max 4393) and three IMOS bioacoustics cruises (max 1195); no `unitText` |
+
+**Tips:**
+- **Say "on GitHub" in the prompt.** Run inside the repo, the model may pick
+  the local build (`--local`) on its own. Both files are the same build, but the
+  point of the demo is the remote query.
+- **Make the skill permanent** instead of passing `--skill` each time. Link
+  it into Pi's user skills folder:
+
+  ```bash
+  ln -s "$PWD/skills/DOOS_bundle/doos-rete" ~/.pi/agent/skills/doos-rete
+  ```
+
+  Pi also discovers project `.pi/skills/` and `.agents/skills/`, but those
+  ask for project trust (`--approve`) the first time.
+- **The script alone gives the same answers without an agent:**
+  `python scripts/rete/query_rete.py datasets`.
+- **Speed.** Exact-match questions return in about a second. Questions that make
+  the model write `REGEX` or `CONTAINS` filters take longer (see the speed
+  notes above), and `search` is one of these.
+
+Remote querying was tested against a local server that answers Range requests
+(206), the way GitHub raw does. Remember that the file must be committed and
+pushed before the default GitHub URL works.
+
 ## Known issue in rete
 
 `rete card-audit` marks curated queries 2 and 3 as "empty: reads only the default
@@ -97,7 +198,8 @@ From the rete hosting docs:
 - Anything under 100 MB can go on GitHub Pages or a raw GitHub URL; check that
   `curl -r 0-1023 <url>` returns 206.
 - Then `rete card-url <url>` and
-  `rete sparql-url --union-default-graph <url> '…'`.
+  `rete sparql-url --union-default-graph <url> '…'`, or
+  `python scripts/rete/query_rete.py card --target <url>`.
 - The file is immutable, so an update means rebuilding and re-uploading.
   `scripts/rete/output/` is not git-ignored; decide whether built files are
   committed or published elsewhere.

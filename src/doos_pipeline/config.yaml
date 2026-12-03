@@ -103,6 +103,11 @@ providers:
         script: nc_to_jsonld.py
       - name: croissant
         script: nc_to_croissant.py
+      - name: geocroissant
+        # GeoCroissant 1.0 with depth as WKT (projects/CCHDO/GEOCROISSANT_APPROACH.md)
+        script: nc_to_croissant.py
+        default_args:
+          - --geo
     default_steps:
       - extract
       - schema
@@ -110,6 +115,9 @@ providers:
       - path: projects/CCHDO/33RR20220430_bottle.schema.shacl.jsonld
         format: jsonld
       - path: projects/CCHDO/33RR20220430_bottle.croissant.jsonld
+        format: jsonld
+        shacl: false
+      - path: projects/CCHDO/33RR20220430_bottle.geocroissant.jsonld
         format: jsonld
         shacl: false
 

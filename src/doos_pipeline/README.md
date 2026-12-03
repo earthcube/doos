@@ -27,6 +27,12 @@ python -m doos_pipeline --help
 
 Or: `PYTHONPATH=src uv run python -m doos_pipeline --help`
 
+Dependencies come from the root `pyproject.toml` (`uv sync`): the wrapper itself
+needs PyYAML, rdflib and pyshacl; `load` needs pyoxigraph, requests and tqdm;
+the AODN step needs pandas, lxml and saxonche. Providers with their own
+manifests (ARGO, OBIS, the BCO-DMO skill) may need those installed too; see
+`AGENTS.md`.
+
 ## Commands
 
 ```bash
@@ -74,7 +80,44 @@ or `--dry-run`, a sibling **`report.jsonld`**. That JSON-LD file is the
 stable metrics contract for a later dashboard or PDF renderer. This package
 does not generate PDF or HTML.
 
+- **Unique run directories.** `<utc>` has one-second resolution. If that
+  directory already exists (two invocations in the same second), the wrapper
+  uses `<utc>-2`, `<utc>-3`, … so one run never overwrites another's
+  `run.json` / `report.jsonld`. `run --all` / `report --all` put each provider
+  in a `<provider>/` subdirectory plus a roll-up `report.jsonld` at the top.
+- **No report after a failed run.** If any step exits non-zero, `run` records
+  the exit code in `run.json` but skips `report.jsonld` for that provider: the
+  files on disk predate the failed run, so their metrics would be misleading.
+  Use `report --provider NAME` to measure them anyway.
+
 `run.json` is wrapper metadata only; provider output paths are unchanged.
+
+## SHACL validation results
+
+`validate` checks published files against a shapes file (default
+`SHACL/depth_one.ttl`, `--limit 25` files/graphs; `--limit 0` = all). N-Quads
+are checked per named graph. Each file or graph lands in one bucket:
+
+| Bucket | Meaning |
+|---|---|
+| `passed` | Shapes targeted at least one node and the graph conforms |
+| `failed` | SHACL violations, or the file could not be validated |
+| `no_targets` | No instance of the shapes' `sh:targetClass` (e.g. no `schema:Dataset`), so nothing was checked. If the graph uses `http://schema.org/` while the shapes target `https://schema.org/`, the message says so |
+| `skipped` | Output marked `shacl: false` in `config.yaml`; not read |
+
+Per-provider status line, e.g.
+`[aodn] PASS  passed=2 failed=0 no_targets=1 missing=0`:
+
+| Status | When | Exit code |
+|---|---|---|
+| `FAIL` | Any `failed`, or a configured output is missing | 1 |
+| `PASS` | At least one `passed`, none `failed` | 0 |
+| `SKIP` | Nothing was actually validated (only `skipped` / `no_targets`, or no RDF files) | 0 |
+
+`no_targets` never counts as a pass. The `--json` / `--output` report carries
+the same fields (`passed`, `failed`, `no_targets`, `status`, `results[]` with
+`conforms: true | false | null` and a `message`); top-level `conforms` is
+`null` for `SKIP`.
 
 ## JSON-LD report
 
@@ -118,7 +161,7 @@ Web dashboards should likewise consume this file and do not belong in `doos_pipe
 | `cwd` / `script` | Existing entry point, same as running the script by hand |
 | `default_args` | Used when the user does not pass `-- …` |
 | `default_steps` | Subset of `steps` to run (e.g. BODC inventory, not harvest) |
-| `outputs` | Published paths the wrapper may list / SHACL-check / load |
+| `outputs` | Published paths `list` / `report` / `validate` read. `load` does **not** use these: it reads `scripts/loadToOxigraph/oxigraph_load.yaml` |
 | `run_on_all` | Included in `run --all` |
 
 ERDDAP is listed but `runnable: false` (notes only).

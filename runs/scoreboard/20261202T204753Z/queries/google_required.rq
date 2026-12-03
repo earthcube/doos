@@ -1,0 +1,5 @@
+SELECT DISTINCT ?src ?d WHERE {
+  GRAPH ?g { ?d a <https://schema.org/Dataset> }
+  BIND(IF(STRSTARTS(STR(?g), "urn:gleaner.io:eco:"), STRBEFORE(STRAFTER(STR(?g), "urn:gleaner.io:eco:"), ":"), IF(STRSTARTS(STR(?g), "urn:doos:"), REPLACE(STRAFTER(STR(?g), "urn:doos:"), ":.*$", ""), REPLACE(STR(?g), "^.*/", ""))) AS ?src)
+  ?d <https://schema.org/name> ?gn ; <https://schema.org/description> ?gd ; <https://schema.org/url> ?gu .
+}

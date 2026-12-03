@@ -29,7 +29,10 @@ SCHEMA_HTTP = "http://schema.org/"
 HASH_MAX_BYTES = 32 * 1024 * 1024
 PREDICATE_HISTOGRAM_LIMIT = 40
 
-# Same alias set as SPARQL/alias_depthbelowsurf.ru, plus the canonical name.
+# Loose "depth-like name" set for the report's depthNameHistogram only (it also
+# matches any name containing "depth" and pressure names). This is NOT the
+# sampling-depth classifier: SHACL/depth_vocab.yaml is (it drives
+# SHACL/depth_profile*.ttl, SPARQL/alias_depthbelowsurf.ru and the scoreboard).
 DEPTH_NAME_ALIASES = {
     "DepBelowSurf",
     "depth",

@@ -1,0 +1,10 @@
+# DOOS depth scoreboard: Strict DepBelowSurf
+# variableMeasured named exactly DepBelowSurf (SHACL/depth_one.ttl)
+# Generated from SHACL/depth_vocab.yaml by scripts/scoreboard/build_depth_vocab.py
+SELECT ?src (COUNT(DISTINCT ?d) AS ?datasets) WHERE {
+  GRAPH ?g { ?d a <https://schema.org/Dataset> }
+  BIND(IF(STRSTARTS(STR(?g), "urn:gleaner.io:eco:"), STRBEFORE(STRAFTER(STR(?g), "urn:gleaner.io:eco:"), ":"), IF(STRSTARTS(STR(?g), "urn:doos:"), REPLACE(STRAFTER(STR(?g), "urn:doos:"), ":.*$", ""), REPLACE(STR(?g), "^.*/", ""))) AS ?src)
+  ?d <https://schema.org/variableMeasured> ?pv . ?pv <https://schema.org/name> "DepBelowSurf" .
+}
+GROUP BY ?src
+ORDER BY DESC(?datasets)

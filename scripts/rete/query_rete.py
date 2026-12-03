@@ -88,7 +88,7 @@ def is_url(target: str) -> bool:
 
 def run_card(rete: str, target: str) -> int:
     cmd = [rete, "card-url" if is_url(target) else "card", target]
-    return subprocess.run(cmd).returncode
+    return subprocess.run(cmd, check=False).returncode
 
 
 def run_sparql(rete: str, target: str, query: str, union: bool) -> dict:
@@ -96,7 +96,7 @@ def run_sparql(rete: str, target: str, query: str, union: bool) -> dict:
     if union:
         cmd.append("--union-default-graph")
     cmd += ["--query-file", "-", target]
-    proc = subprocess.run(cmd, input=query, capture_output=True, text=True)
+    proc = subprocess.run(cmd, input=query, capture_output=True, text=True, check=False)
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr.strip() or f"rete exited {proc.returncode}")
     return json.loads(proc.stdout)

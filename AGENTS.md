@@ -56,24 +56,35 @@ When working inside a subproject, prefer that directory's own `README.md` (and
 - `scripts/shaclTest/` — experimental Dataset CONSTRUCT + pwin/SHACL_Engine
   (`validate_datasets.py`); not the production validator
 - `scripts/loadToOxigraph/` — YAML-driven load of provider outputs into Oxigraph
+- `scripts/rete/` — `build_rete.py`: loader-config NT/TTL outputs (optionally all formats) →
+  one `.rete` file (rete CLI), one named graph per provider; `query_rete.py` queries it
+  locally or from GitHub (`--union-default-graph`)
 - `scripts/SPARQLupdate/` — `insertUpdates.py` SPARQL UPDATE inserts
 - `scripts/text2query/` — DSPy natural language → SPARQL (`text2SPARQL.py`)
 - `scripts/reportPdf/` — render a `doos_pipeline` `report.jsonld` to PDF
 - `scripts/sparqlQueryl.py` — run a `.rq` file against an endpoint → pandas DataFrame
+- `scripts/scoreboard/` — depth coverage scoreboard (`scoreboard.py` → `runs/scoreboard/<utc>/`,
+  latest page `docs/scoreboard/index.html`) and `build_depth_vocab.py`, which generates the
+  relaxed depth shapes, the alias UPDATE and `SPARQL/scoreboard/*.rq` from
+  `SHACL/depth_vocab.yaml`
 - `build/Dockerfile` — in-memory Oxigraph 0.5.x image (`doos-oxigraph`, port 7878, union default graph)
 - `build/Dockerfile.mcp` — slim MCP image
 - `build/Dockerfile.load` — one-shot Oxigraph loader image
 - `deployment/docker-compose.yml` — Oxigraph + load + MCP stack
-- `SHACL/` — OIH depth / Google Dataset shape files (`.ttl`)
-- `SPARQL/` — reusable SPARQL queries (`.rq`) and `alias_depthbelowsurf.ru` UPDATE
-- `skills/DOOS_bundle/` — AI skills (`doos-bco-dmo-index`, `doos-sparql`,
+- `SHACL/` — OIH depth / Google Dataset shape files (`.ttl`); `depth_vocab.yaml` is the
+  single source for what counts as sampling depth
+- `SPARQL/` — reusable SPARQL queries (`.rq`), `scoreboard/` count queries (generated)
+  and `alias_depthbelowsurf.ru` UPDATE (generated)
+- `skills/DOOS_bundle/` — AI skills (`doos-bco-dmo-index`, `doos-sparql`, `doos-rete`,
   `doos-fair-interview`, `doos-graph-inspect`, `doos-rocrate-from-url`)
 - `skills/SHACL_bundle/` — six-stage decoder pipeline (`decoder-*`) + LangGraph
   `orchestration/`
 - `src/mcp_server/` — DOOS Discovery MCP (SPARQL tools, graph resources, prompts)
 - `src/doos_pipeline/` — wrapper CLI over existing provider generators (does not
   reimplement ingest/mapping); registry `config.yaml`; writes `runs/doos_pipeline/`
-- `runs/` — gitignored wrapper run manifests (`runs/doos_pipeline/<utc>/`)
+- `runs/` — run outputs committed as examples/history: wrapper manifests
+  (`runs/doos_pipeline/<utc>/`) and scoreboard snapshots (`runs/scoreboard/<utc>/`)
+- `tests/` — root pytest suite (relaxed depth shape / scoreboard / alias agreement)
 - `prompts/` — FAIR/Blueprint conversation prompts (also served via MCP)
 - `docs/` — notes (`sources.md` provider status; `bco-dmo-access-review.md`; `reports/`)
 
@@ -168,11 +179,20 @@ python scripts/shaclTest/validate_datasets.py --limit 10
 python scripts/shaclTest/validate_datasets.py --shapes SHACL/depth_one.ttl --limit 20
 ```
 
-**Pytest** (dev dep; only a real suite under the SHACL decoder bundle today):
+**Depth scoreboard and relaxed depth shape** (see `scripts/scoreboard/README.md`):
 ```bash
+python scripts/scoreboard/scoreboard.py                  # public graph → runs/scoreboard/<utc>/
+python scripts/scoreboard/scoreboard.py <endpoint> --verify 0 --no-docs
+python scripts/scoreboard/build_depth_vocab.py           # after editing SHACL/depth_vocab.yaml
+python scripts/scoreboard/build_depth_vocab.py --check   # generated files up to date?
+python -m doos_pipeline validate --provider aodn --shapes SHACL/depth_profile.ttl
+```
+
+**Pytest** (dev dep):
+```bash
+pytest tests/ -v                    # root suite (depth profile agreement)
+pytest tests/test_depth_profile.py::test_shacl_tiers  # single test
 uv run pytest -c skills/SHACL_bundle/pytest.ini skills/SHACL_bundle/tests
-pytest tests/ -v                    # if a root suite is added later
-pytest tests/test_foo.py::test_bar  # single test
 ```
 
 **Verify any CLI change:** `python path/to/script.py --help`
@@ -246,7 +266,7 @@ or PDF; this package does not generate PDF or HTML.
 | **OBIS** | DuckDB aggregate occurrence parquet → depth PropertyValue JSON-LD → named-graph N-Quads (auxiliary graph) | `projects/OBIS/build_depth_graph.py` |
 | **BODC** | No field transform — Linked Systems UK publishes schema.org JSON-LD with `DepBelowSurf`; inventory, harvest, SHACL, export | `projects/BODC/scripts/Bodc*.py` |
 | **AODN** | ISO 19115-3 → ISO 19139 (Saxon) → schema.org JSON-LD (lxml XSLT) → optional N-Triples; optional depth from tabular distributions | `projects/AODN/run_pipeline.py`, `depth_from_distribution.py` |
-| **CCHDO** | NetCDF attrs → intermediate `cchdo:` RDF → `pyshacl.shacl_rules()` SHACL-AF SPARQL CONSTRUCT → schema.org or Croissant | `projects/CCHDO/nc_to_jsonld.py`, `nc_to_croissant.py` |
+| **CCHDO** | NetCDF attrs → intermediate `cchdo:` RDF → `pyshacl.shacl_rules()` SHACL-AF SPARQL CONSTRUCT → schema.org, Croissant, or GeoCroissant (`--geo`: TEOS-10 depth range + `MULTILINESTRING Z` WKT, CRS84 + EPSG:5714) | `projects/CCHDO/nc_to_jsonld.py`, `nc_to_croissant.py` |
 | **BCO-DMO** | ERDDAP catalog/search inventory + ISO 19115 depth/pressure scan → in-memory schema.org JSON-LD → merged N-Triples (skill); facade publishes `output.nt` | `projects/BCO-DMO/run_pipeline.py` |
 | **CIOOS** | CKAN `package_show` → schema.org Dataset (exploratory; depth incomplete) | `projects/CIOOS/convert.py` |
 | **SSSOM (generic)** | `.sssom.tsv` with `source_jsonpath`/`target_jsonpath` drives flat-JSON → schema.org JSON-LD | `mapping/SSSOM/sssom_to_jsonld.py` |
@@ -260,7 +280,7 @@ Typical published outputs (see `projects/README.md`, `projects/dataLocations.md`
 | BODC | `projects/BODC/output/bodc_harvest.nq`, `bodc_validated.nq` |
 | AODN | `projects/AODN/output/`, `demo-output/` |
 | BCO-DMO | `projects/BCO-DMO/output/output.nt` (publish from `runs/<ts>/output.nt`) |
-| CCHDO | per-file `*.schema.shacl.jsonld`, `*.croissant.jsonld` |
+| CCHDO | per-file `*.schema.shacl.jsonld`, `*.croissant.jsonld`, `*.geocroissant.jsonld` |
 
 ### Validation engines
 
@@ -294,6 +314,13 @@ Validation shapes (in `SHACL/`):
 - `vertical_coord.ttl` — portable check for raw provider JSON-LD / RDF: accepts
   depth-named or in-water pressure-named `variableMeasured` values. Alias
   inventory in `vertical_coord_aliases.md`. Keep `depth_one.ttl` strict.
+- `depth_profile.ttl` / `depth_profile_l3.ttl` — relaxed, tiered depth check
+  (L1 sampling-depth variable by curated name or NERC/CF id; L2 = pass, numeric
+  min/max on that variable; L3 adds metres/feet). Seafloor depth, pressure and
+  below-seafloor depth never count. **Generated** from `depth_vocab.yaml` by
+  `scripts/scoreboard/build_depth_vocab.py` — edit the YAML, not the `.ttl`.
+  SPARQL-based constraints (pyshacl; uses `FILTER NOT EXISTS` because SHACL
+  forbids `MINUS`).
 
 Transform shapes (per-provider, under `projects/`):
 
@@ -314,10 +341,13 @@ graph names or collapse into one provider graph. Prefer `--network host` when Do
 port mapping stalls HTTP responses.
 
 `--alias` POSTs `SPARQL/alias_depthbelowsurf.ru` after load: for
-`variableMeasured` PropertyValues whose `schema:name` is a known depth alias
-(`depth`, `DEPTH`, `depth_m`, …), INSERT an extra `schema:name "DepBelowSurf"`
-in the same named graph. Original names are left in place. Re-running is safe
-(`FILTER NOT EXISTS`). Also: `SPARQL/alias_depthbelowsurf.sh`.
+`variableMeasured` values classified as **sampling depth** by
+`SHACL/depth_vocab.yaml` (curated names such as `depth`, `depth_n`, `depsm`, or
+NERC/CF ids such as P09 `DEPH`, CF `depth`), INSERT an extra
+`schema:name "DepBelowSurf"` in the same named graph. Seafloor depth, pressure
+and below-seafloor depth are never aliased. Original names are left in place.
+Re-running is safe (`FILTER NOT EXISTS`). The `.ru` is generated — edit the
+YAML. Also: `SPARQL/alias_depthbelowsurf.sh`.
 
 ## Code Conventions
 
@@ -406,6 +436,8 @@ Skills under `skills/DOOS_bundle/` — use when relevant:
   Indexer facade: `projects/BCO-DMO/run_pipeline.py` (publishes `output/output.nt`)
 - `doos-sparql` — curated schema.org SPARQL templates or ad-hoc SPARQL against an
   endpoint
+- `doos-rete` — query the `.rete` graph file (local or GitHub URL) via
+  `scripts/rete/query_rete.py` and the rete CLI
 - `doos-fair-interview` — guided FAIR practices interview (person/repository), not
   automated scoring
 - `doos-graph-inspect` — experimental MCP/graph inspection (prefer `doos-sparql` for
