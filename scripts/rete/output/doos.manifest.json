@@ -1,0 +1,58 @@
+{
+  "built_at": "2026-12-03T02:13:53+00:00",
+  "rete": "rete 0.7.10",
+  "output": "scripts/rete/output/doos.rete",
+  "graph_mode": "provider",
+  "sources": [
+    {
+      "name": "argo",
+      "format": "nt",
+      "graph": "urn:doos:argo",
+      "files": 2458
+    },
+    {
+      "name": "obis",
+      "format": "nq",
+      "graph": "urn:doos:obis",
+      "files": 1,
+      "skipped": "format nq not in --formats"
+    },
+    {
+      "name": "aodn",
+      "format": "jsonld",
+      "graph": "urn:doos:aodn",
+      "files": 1,
+      "skipped": "format jsonld not in --formats"
+    },
+    {
+      "name": "aodn_crawl",
+      "format": "nt",
+      "graph": "urn:doos:aodn",
+      "files": 1
+    },
+    {
+      "name": "bodc",
+      "format": "nq",
+      "graph": "urn:doos:bodc",
+      "files": 1,
+      "skipped": "format nq not in --formats"
+    },
+    {
+      "name": "bcodmo",
+      "format": "nt",
+      "graph": "urn:doos:bcodmo",
+      "files": 1
+    }
+  ],
+  "staged_quads": {
+    "urn:doos:argo": 46702,
+    "urn:doos:aodn": 26430,
+    "urn:doos:bcodmo": 1301
+  },
+  "built_triples": {
+    "urn:doos:aodn": 26430,
+    "urn:doos:argo": 46702,
+    "urn:doos:bcodmo": 1301,
+    "(default graph)": 0
+  }
+}
